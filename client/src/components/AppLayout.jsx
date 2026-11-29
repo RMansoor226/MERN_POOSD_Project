@@ -1,6 +1,8 @@
-import { NavLink } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { APP_NAME } from '../brand.js';
+import LineField from './LineField.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
 const NAV = [
@@ -10,19 +12,52 @@ const NAV = [
   { to: '/programs', label: 'Programs' },
 ];
 
-// Shared shell for logged-in pages: top bar with navigation, the user's role and a logout button.
+function AccountMenu({ onSignOut }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+
+  function handleKeyDown(event) {
+    if (event.key === 'Escape' && open) {
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current.focus();
+    }
+  }
+
+  return (
+    <div
+      className="account-menu"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={handleKeyDown}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        className="btn-secondary account-menu-toggle"
+        aria-expanded={open}
+        aria-controls="account-menu-panel"
+        onClick={() => setOpen((current) => !current)}
+      >
+        Account <span aria-hidden="true" />
+      </button>
+      <div className="account-menu-panel" id="account-menu-panel" hidden={!open}>
+        <Link to="/account" onClick={() => setOpen(false)}>Edit profile</Link>
+        <button type="button" onClick={onSignOut}>Log Out</button>
+      </div>
+    </div>
+  );
+}
+
+// Shared shell for logged-in pages.
 export default function AppLayout({ children }) {
   const { session, signOut } = useAuth();
 
   return (
     <div className="app">
-      <header className="topbar">
-        <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            {APP_NAME.charAt(0)}
-          </span>
-          {APP_NAME}
-        </span>
+      <header className={session.role === 'student' ? 'topbar topbar-student' : 'topbar'}>
+        <span className="brand">{APP_NAME}</span>
         <nav className="topnav" aria-label="Main">
           {[...NAV, ...(session.role === 'admin' ? [{ to: '/admin', label: 'Admin' }] : [])].map((item) => (
             <NavLink key={item.to} to={item.to}>
@@ -33,11 +68,18 @@ export default function AppLayout({ children }) {
         <div className="topbar-right">
           <ThemeToggle />
           <span className="role-badge">{session.role}</span>
-          <button type="button" className="btn-secondary" onClick={signOut}>
-            Log Out
-          </button>
+          {session.role === 'student' ? (
+            <AccountMenu onSignOut={signOut} />
+          ) : (
+            <button type="button" className="btn-secondary" onClick={signOut}>
+              Log Out
+            </button>
+          )}
         </div>
       </header>
+      <div className="app-backdrop" aria-hidden="true">
+        <LineField />
+      </div>
       <main className="content">{children}</main>
     </div>
   );
