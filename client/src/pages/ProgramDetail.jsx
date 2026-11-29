@@ -5,7 +5,9 @@ import { describeFilter, describeRule, matchesFilter, plural } from '../format.j
 import AppLayout from '../components/AppLayout.jsx';
 import LoadError from '../components/LoadError.jsx';
 
-const hasFilter = (req) => Boolean(req.filter && (req.filter.subject || req.filter.minLevel || req.filter.attribute));
+const hasFilter = (req) => req.rule !== 'all' && Boolean(
+  req.filter?.subject || req.filter?.minLevel != null || req.filter?.attribute
+);
 
 // 404s for a deleted course/department shouldn't break the page; an expired token should.
 const soft = (promise) =>
@@ -76,6 +78,9 @@ function Requirement({ req, index, lookup, matches }) {
           {req.rule !== 'all' && <p className="hint">From these courses:</p>}
           <CourseRows courses={listed} />
         </>
+      )}
+      {req.rule === 'all' && ids.length === 0 && (
+        <p className="hint">Required courses haven’t been selected for this requirement.</p>
       )}
       {missing > 0 && <p className="hint">{plural(missing, 'listed course')} could not be found in the catalog.</p>}
 

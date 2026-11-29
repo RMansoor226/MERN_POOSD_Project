@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import * as api from '../api.js';
 import { renderApp, SESSION } from '../test/renderApp.jsx';
 
@@ -11,6 +12,8 @@ vi.mock('../api.js', () => ({
   getPrograms: vi.fn().mockResolvedValue([]),
   getAllResource: vi.fn(),
   getAllSections: vi.fn(),
+  getAllEnrollments: vi.fn(),
+  getResource: vi.fn(),
 }));
 
 const TOKEN = SESSION.token;
@@ -86,18 +89,35 @@ describe('Instructor home', () => {
 
     expect(await screen.findByText('You are not assigned to any sections yet.')).toBeInTheDocument();
   });
+
+  it('returns from the instructor roster to My Teaching', async () => {
+    api.getResource.mockResolvedValueOnce(section('s1', '10004', 't27', 'Spring 2027', 'COP4331'));
+    api.getAllEnrollments.mockResolvedValueOnce([]);
+    renderAs('instructor');
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Roster for COP4331 section 0001' }));
+    expect(await screen.findByRole('heading', { name: 'COP4331 section 0001' })).toBeInTheDocument();
+    const back = screen.getByRole('link', { name: /My Teaching/ });
+    expect(back).toHaveAttribute('href', '/home');
+    await userEvent.click(back);
+    expect(await screen.findByRole('link', { name: 'Roster for COP4331 section 0001' })).toBeInTheDocument();
+  });
 });
 
 describe('Advisor home', () => {
-  it('shows the profile and honest placeholders, with no teaching lookup', async () => {
+  it('shows the profile and one note about the resources advisors can use', async () => {
     renderAs('advisor');
 
     expect(await screen.findByRole('heading', { name: 'My Profile' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'My Advisees' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Degree Audits' })).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting on backend/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'My Teaching' })).toBeNull();
     const browse = screen.getByRole('heading', { name: 'Browse' }).closest('section');
+    expect(browse).toHaveTextContent(
+      'Review course descriptions, section availability, and program requirements to help students plan their schedules.'
+    );
     expect(within(browse).getByRole('link', { name: 'Course Catalog' })).toHaveAttribute('href', '/catalog');
+    expect(within(browse).getByRole('link', { name: 'Class Search' })).toHaveAttribute('href', '/classes');
+    expect(within(browse).getByRole('link', { name: 'Programs' })).toHaveAttribute('href', '/programs');
     expect(api.getAllResource).not.toHaveBeenCalled();
   });
 });

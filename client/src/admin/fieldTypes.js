@@ -62,6 +62,7 @@ const requirementToForm = (r) => ({
 
 function requirementToBody(r) {
   const out = { name: r.name.trim(), rule: r.rule, courseIds: r.courseIds };
+  if (r.rule === 'all') return out;
   if (r.rule === 'anyN') out.n = Number(r.n);
   if (r.rule === 'minCredits') out.credits = Number(r.credits);
   const filter = {};
@@ -76,6 +77,7 @@ function checkRequirements(list) {
   for (const [i, r] of list.entries()) {
     const label = r.name.trim() || `Requirement ${i + 1}`;
     if (!r.name.trim()) return `Requirement ${i + 1} needs a name.`;
+    if (r.rule === 'all' && !r.courseIds.length) return `Select at least one course for “${label}”.`;
     if (r.rule === 'anyN' && !(Number(r.n) >= 1)) return `${label}: enter how many courses to choose.`;
     if (r.rule === 'minCredits' && !(Number(r.credits) >= 1)) return `${label}: enter the minimum credits.`;
     const hasFilter = r.filter.subject.trim() || r.filter.minLevel !== '' || r.filter.attribute.trim();

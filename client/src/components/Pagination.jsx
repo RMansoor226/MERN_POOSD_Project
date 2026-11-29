@@ -1,5 +1,5 @@
 // "Showing 21–40 of 53" with Previous / Next buttons. Renders nothing for an empty list.
-export default function Pagination({ page, limit, total, noun = 'results', onPageChange }) {
+export default function Pagination({ page, limit, total, noun = 'results', onPageChange, disabled = false }) {
   if (!total) return null;
   const pages = Math.max(1, Math.ceil(total / limit));
   const first = (page - 1) * limit + 1;
@@ -12,7 +12,7 @@ export default function Pagination({ page, limit, total, noun = 'results', onPag
       </span>
       {pages > 1 && (
         <div className="pagination-buttons">
-          <button type="button" className="btn-secondary" onClick={() => onPageChange(page - 1)} disabled={page <= 1}>
+          <button type="button" className="btn-secondary" onClick={() => onPageChange(page - 1)} disabled={disabled || page <= 1}>
             Previous
           </button>
           <span className="hint">
@@ -22,7 +22,7 @@ export default function Pagination({ page, limit, total, noun = 'results', onPag
             type="button"
             className="btn-secondary"
             onClick={() => onPageChange(page + 1)}
-            disabled={page >= pages}
+            disabled={disabled || page >= pages}
           >
             Next
           </button>

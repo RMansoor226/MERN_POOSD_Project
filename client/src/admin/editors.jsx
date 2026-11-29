@@ -14,7 +14,7 @@ const GRADES = ['A', 'B', 'C', 'D'];
 const MAX_DEPTH = 3;
 
 // Chips for the chosen records plus an "Add…" dropdown of the rest.
-export function RefMultiPicker({ id, label, value, options, onChange }) {
+export function RefMultiPicker({ id, label, value, options, onChange, describedBy }) {
   const byId = Object.fromEntries(options.map((o) => [o.value, o.label]));
   const remaining = options.filter((o) => !value.includes(o.value));
 
@@ -39,6 +39,7 @@ export function RefMultiPicker({ id, label, value, options, onChange }) {
       )}
       <select
         id={id}
+        aria-describedby={describedBy}
         value=""
         onChange={(e) => e.target.value && onChange([...value, e.target.value])}
         disabled={remaining.length === 0}
@@ -308,40 +309,48 @@ export function RequirementsEditor({ value, courses, onChange }) {
                   value={r.courseIds}
                   options={courses}
                   onChange={(courseIds) => update(i, { courseIds })}
+                  describedBy={r.rule === 'all' ? `${id}-courses-hint` : undefined}
                 />
+                {r.rule === 'all' && (
+                  <p className="hint" id={`${id}-courses-hint`}>Select at least one course for this rule.</p>
+                )}
               </div>
             </div>
-            <p className="hint">Or let any course matching a filter count:</p>
-            <div className="form-grid">
-              <div className="form-field third">
-                <label htmlFor={`${id}-subject`}>Subject</label>
-                <input
-                  id={`${id}-subject`}
-                  placeholder="COP"
-                  value={r.filter.subject}
-                  onChange={(e) => updateFilter(i, { subject: e.target.value })}
-                />
-              </div>
-              <div className="form-field third">
-                <label htmlFor={`${id}-level`}>Minimum level</label>
-                <input
-                  id={`${id}-level`}
-                  type="number"
-                  placeholder="4000"
-                  value={r.filter.minLevel}
-                  onChange={(e) => updateFilter(i, { minLevel: e.target.value })}
-                />
-              </div>
-              <div className="form-field third">
-                <label htmlFor={`${id}-attribute`}>Attribute</label>
-                <input
-                  id={`${id}-attribute`}
-                  placeholder="Writing Intensive"
-                  value={r.filter.attribute}
-                  onChange={(e) => updateFilter(i, { attribute: e.target.value })}
-                />
-              </div>
-            </div>
+            {r.rule !== 'all' && (
+              <>
+                <p className="hint">Courses matching a filter can also count.</p>
+                <div className="form-grid">
+                  <div className="form-field third">
+                    <label htmlFor={`${id}-subject`}>Subject</label>
+                    <input
+                      id={`${id}-subject`}
+                      placeholder="COP"
+                      value={r.filter.subject}
+                      onChange={(e) => updateFilter(i, { subject: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-field third">
+                    <label htmlFor={`${id}-level`}>Minimum level</label>
+                    <input
+                      id={`${id}-level`}
+                      type="number"
+                      placeholder="4000"
+                      value={r.filter.minLevel}
+                      onChange={(e) => updateFilter(i, { minLevel: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-field third">
+                    <label htmlFor={`${id}-attribute`}>Attribute</label>
+                    <input
+                      id={`${id}-attribute`}
+                      placeholder="Writing Intensive"
+                      value={r.filter.attribute}
+                      onChange={(e) => updateFilter(i, { attribute: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
             <button type="button" className="btn-text" onClick={() => onChange(value.filter((_, j) => j !== i))}>
               Remove {r.name.trim() || `requirement ${i + 1}`}
             </button>

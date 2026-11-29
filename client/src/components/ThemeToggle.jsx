@@ -19,7 +19,7 @@ function MoonIcon() {
 }
 
 // Sun/moon button that flips between light and dark and remembers the choice.
-export default function ThemeToggle({ className = '' }) {
+export default function ThemeToggle() {
   const [theme, setTheme] = useState(currentTheme);
 
   // the page attribute changes at the same moment as the button, never a frame later
@@ -38,7 +38,7 @@ export default function ThemeToggle({ className = '' }) {
   return (
     <button
       type="button"
-      className={`theme-toggle ${className}`.trim()}
+      className="theme-toggle"
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}
       onClick={() => {

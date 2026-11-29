@@ -14,66 +14,69 @@ export function splitCode(code = '') {
   return m ? { subject: m[1].toUpperCase(), number: m[2] } : { subject: '', number: String(code) };
 }
 
-/*
- * enrollments: the student's records (courseId populated with code/credits)
- * courseInfo:  { [courseId]: { attributes } } for attribute filters (optional)
- * Returns one entry per requirement:
- *   { name, rule, target, done, inProgress, complete, unit, counted: [codes] }
- * plus earnedCredits for the whole record.
- */
-export function auditProgram(program, enrollments, courseInfo = {}) {
-  const passed = new Map(); // courseId -> course (latest passing attempt)
-  const taking = new Map(); // courseId -> course (enrolled now)
+const sumCredits = (courses) => [...courses].reduce((sum, c) => sum + (c.credits ?? 0), 0);
+
+export function summarizeEnrollments(enrollments) {
+  const passed = new Map();
+  const taking = new Map();
   for (const e of enrollments) {
     const course = e.courseId;
     if (!course?._id) continue;
     if (e.status === 'completed' && isPassing(e.grade)) passed.set(String(course._id), course);
     if (e.status === 'enrolled') taking.set(String(course._id), course);
   }
+  return { passed, taking, earnedCredits: sumCredits(passed.values()) };
+}
 
-  const qualifies = (req, id, course) => {
-    if ((req.courseIds ?? []).map(String).includes(id)) return true;
-    const f = req.filter;
-    if (!f || !(f.subject || f.minLevel || f.attribute)) return false;
-    return matchesFilter({ ...splitCode(course.code), code: course.code, attributes: courseInfo[id]?.attributes ?? [] }, f);
-  };
+export function auditProgram(program, { passed, taking }, courseInfo = {}) {
+  const programCourses = new Map();
+  const completed = [...passed].sort(([, a], [, b]) => a.code.localeCompare(b.code));
+  const active = [...taking].filter(([id]) => !passed.has(id));
 
   const requirements = (program.requirements ?? []).map((req) => {
-    const done = [...passed].filter(([id, c]) => qualifies(req, id, c)).map(([, c]) => c);
-    const now = [...taking].filter(([id, c]) => !passed.has(id) && qualifies(req, id, c)).map(([, c]) => c);
-    const credits = (list) => list.reduce((sum, c) => sum + (c.credits ?? 0), 0);
+    const ids = new Set((req.courseIds ?? []).map(String));
+    const filter = req.filter;
+    const all = req.rule === 'all';
+    const byCredits = req.rule === 'minCredits';
+    const target = all ? ids.size : byCredits ? req.credits : req.n;
+    const needsCourses = all && target === 0;
+    const qualifies = ([id, course]) => {
+      if (ids.has(id)) return true;
+      if (all || !(filter?.subject || filter?.minLevel != null || filter?.attribute)) return false;
+      return matchesFilter({ ...splitCode(course.code), attributes: courseInfo[id]?.attributes }, filter);
+    };
 
-    let target;
-    let have;
-    let doing;
-    let unit = 'courses';
-    if (req.rule === 'all') {
-      const ids = (req.courseIds ?? []).map(String);
-      target = ids.length;
-      have = ids.filter((id) => passed.has(id)).length;
-      doing = ids.filter((id) => !passed.has(id) && taking.has(id)).length;
-    } else if (req.rule === 'anyN') {
-      target = req.n;
-      have = Math.min(done.length, target);
-      doing = now.length;
-    } else {
-      unit = 'credits';
-      target = req.credits;
-      have = Math.min(credits(done), target);
-      doing = credits(now);
+    const counted = [];
+    let applied = 0;
+    // Use catalog order so the same record produces the same result across reloads.
+    for (const entry of completed.filter(qualifies)) {
+      if (applied >= target) break;
+      const [id, course] = entry;
+      const contribution = byCredits ? course.credits ?? 0 : 1;
+      if (contribution <= 0) continue;
+      applied += contribution;
+      counted.push(course);
+      programCourses.set(id, course);
     }
+
+    const done = Math.min(applied, target);
+    const inProgress = active.filter(qualifies).map(([, course]) => course);
     return {
+      id: req._id,
       name: req.name,
-      rule: req.rule,
       target,
-      done: have,
-      inProgress: doing,
-      complete: have >= target,
-      unit,
-      counted: done.map((c) => c.code),
+      done,
+      inProgress: Math.min(byCredits ? sumCredits(inProgress) : inProgress.length, target - done),
+      complete: !needsCourses && done >= target,
+      needsCourses,
+      unit: byCredits ? 'credits' : 'courses',
+      counted,
     };
   });
 
-  const earnedCredits = [...passed.values()].reduce((sum, c) => sum + (c.credits ?? 0), 0);
-  return { requirements, earnedCredits, completeCount: requirements.filter((r) => r.complete).length };
+  return {
+    requirements,
+    programCredits: sumCredits(programCourses.values()),
+    completeCount: requirements.filter((r) => r.complete).length,
+  };
 }

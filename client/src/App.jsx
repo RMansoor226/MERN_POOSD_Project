@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Home from './pages/Home.jsx';
+import StudentAccount from './pages/StudentAccount.jsx';
 import CourseCatalog from './pages/CourseCatalog.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
 import ClassSearch from './pages/ClassSearch.jsx';
@@ -19,9 +20,10 @@ function GuestOnly({ children }) {
   return session ? <Navigate to="/home" replace /> : children;
 }
 
-function RequireAuth({ children }) {
+function RequireAuth({ children, role }) {
   const { session } = useAuth();
-  return session ? children : <Navigate to="/" replace />;
+  if (!session) return <Navigate to="/" replace />;
+  return role && session.role !== role ? <Navigate to="/home" replace /> : children;
 }
 
 // The backend rejects non-admin writes anyway; this keeps other roles off the screens.
@@ -37,6 +39,7 @@ export default function App() {
       <Route path="/" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
       <Route path="/home" element={<RequireAuth><Home /></RequireAuth>} />
+      <Route path="/account" element={<RequireAuth role="student"><StudentAccount /></RequireAuth>} />
       <Route path="/catalog" element={<RequireAuth><CourseCatalog /></RequireAuth>} />
       <Route path="/catalog/:id" element={<RequireAuth><CourseDetail /></RequireAuth>} />
       <Route path="/classes" element={<RequireAuth><ClassSearch /></RequireAuth>} />

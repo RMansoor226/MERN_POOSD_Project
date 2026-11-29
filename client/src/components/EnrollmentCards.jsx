@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as api from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
-import { auditProgram } from '../audit.js';
-import { formatLocation, formatMeetingTime, instructorName, plural } from '../format.js';
+import { auditProgram, summarizeEnrollments } from '../audit.js';
+import { formatDate, formatLocation, formatMeetingTime, instructorName, plural } from '../format.js';
 import LoadError from './LoadError.jsx';
 
 // Newest term first, using the populated term's start date
@@ -91,10 +91,14 @@ function ClassLine({ e }) {
   );
 }
 
-function CardShell({ id, title, state, children, wide }) {
+function CardShell({ id, title, state, action, summary, children }) {
   return (
-    <section className={`card ${wide ? 'card-wide' : ''}`} aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
+    <section className="card" aria-labelledby={id}>
+      <div className="dashboard-card-header">
+        <h2 id={id}>{title}</h2>
+        {action}
+      </div>
+      {summary}
       {state.status === 'loading' && !state.data && <p className="hint">Loading…</p>}
       {state.status === 'error' && <LoadError message={state.error} onRetry={state.reload} />}
       {state.data && children}
@@ -103,21 +107,37 @@ function CardShell({ id, title, state, children, wide }) {
 }
 
 // Enrolled classes grouped by term, with total credits and Drop.
-export function MyScheduleCard({ enrollments, onChanged }) {
+export function MyScheduleCard({ enrollments, onChanged, registrationWindow }) {
   const [flash, setFlash] = useState('');
   const enrolled = (enrollments.data ?? []).filter((e) => e.status === 'enrolled');
+  const term = registrationWindow?.term;
+  const classesUrl = term ? `/classes?term=${term._id}` : '/classes';
 
   return (
-    <CardShell id="schedule-heading" title="My Schedule" state={enrollments} wide>
+    <CardShell
+      id="schedule-heading"
+      title="My Schedule"
+      state={enrollments}
+      action={<Link to={classesUrl} className="btn-link schedule-find">Find classes</Link>}
+      summary={term && (
+        <p className="schedule-deadline">
+          <strong>{term.name} registration</strong>
+          <span>
+            {registrationWindow.status.state === 'upcoming' && (
+              <>Opens <time dateTime={term.registrationOpens}>{formatDate(term.registrationOpens)}</time> · </>
+            )}
+            Closes <time dateTime={term.registrationCloses}>{formatDate(term.registrationCloses)}</time>
+          </span>
+        </p>
+      )}
+    >
       {flash && (
         <p className="alert alert-success" role="status">
           {flash}
         </p>
       )}
       {enrolled.length === 0 ? (
-        <p>
-          You are not registered for any classes. <Link to="/classes">Find classes</Link>
-        </p>
+        <p>You are not registered for any classes.</p>
       ) : (
         groupByTerm(enrolled).map(({ term, items }) => (
           <div key={term?._id ?? 'term'} className="term-group">
@@ -125,7 +145,7 @@ export function MyScheduleCard({ enrollments, onChanged }) {
               {term?.name ?? 'Term'}{' '}
               <span className="hint">· {plural(items.reduce((n, e) => n + (e.courseId?.credits ?? 0), 0), 'credit')}</span>
             </h3>
-            <ul className="class-list">
+            <ul className="class-list schedule-list">
               {items.map((e) => (
                 <li key={e._id}>
                   <ClassLine e={e} />
@@ -200,10 +220,10 @@ async function loadAuditData(declarations, enrollments, token) {
       })
     )
   );
-  const needsAttributes = programs.some((p) => p?.requirements?.some((r) => r.filter?.attribute));
+  const needsAttributes = programs.some((p) => p?.requirements?.some((r) => r.rule !== 'all' && r.filter?.attribute));
   const courseInfo = {};
   if (needsAttributes) {
-    const ids = [...new Set(enrollments.map((e) => String(e.courseId?._id)).filter(Boolean))];
+    const ids = [...new Set(enrollments.map((e) => e.courseId?._id).filter(Boolean).map(String))];
     const courses = await Promise.all(ids.map((id) => api.getCourse(id, token).catch(() => null)));
     courses.filter(Boolean).forEach((c) => (courseInfo[String(c._id)] = c));
   }
@@ -214,15 +234,17 @@ async function loadAuditData(declarations, enrollments, token) {
 export function DegreeProgressCard({ user, enrollments }) {
   const declarations = user.declarations ?? [];
   const list = enrollments.data;
+  const record = list ? summarizeEnrollments(list) : null;
   const key = declarations.map((d) => d.programId).join(',');
   const audit = useApi(
-    list ? (token) => loadAuditData(declarations, list, token) : null,
+    list && declarations.length ? (token) => loadAuditData(declarations, list, token) : null,
     [key, list]
   );
 
   return (
-    <section className="card card-wide" aria-labelledby="progress-heading">
+    <section className="card" aria-labelledby="progress-heading">
       <h2 id="progress-heading">Degree Progress</h2>
+      {record && <p className="audit-earned">{plural(record.earnedCredits, 'credit')} earned overall</p>}
       {declarations.length === 0 && (
         <p>
           Declare a major or minor to track your progress. <Link to="/programs">Browse programs</Link>
@@ -230,8 +252,12 @@ export function DegreeProgressCard({ user, enrollments }) {
       )}
       {declarations.length > 0 && (audit.status === 'loading' || !list) && <p className="hint">Checking your record…</p>}
       {audit.status === 'error' && <LoadError message={audit.error} onRetry={audit.reload} />}
-      {audit.data?.programs.map((program) => {
-        const result = auditProgram(program, list, audit.data.courseInfo);
+      {record && audit.data?.programs.map((program) => {
+        const result = auditProgram(program, record, audit.data.courseInfo);
+        const credits = program.totalCredits == null
+          ? plural(result.programCredits, 'credit')
+          : `${result.programCredits} of ${plural(program.totalCredits, 'credit')}`;
+
         return (
           <div key={program._id} className="audit-program">
             <div className="audit-head">
@@ -240,30 +266,51 @@ export function DegreeProgressCard({ user, enrollments }) {
               </Link>
               <span className="hint">
                 {result.completeCount} of {plural(result.requirements.length, 'requirement')} complete
-                {program.totalCredits != null && ` · ${result.earnedCredits} of ${program.totalCredits} credits earned`}
               </span>
             </div>
+            <p className="audit-credits">{credits} counted toward this program</p>
             <ul className="audit-list">
-              {result.requirements.map((r) => (
-                <li key={r.name} className={r.complete ? 'is-complete' : ''}>
+              {result.requirements.map((r, index) => (
+                <li key={r.id ?? index} className={r.complete ? 'is-complete' : ''}>
                   <div className="audit-row">
                     <span className="audit-req">{r.name}</span>
-                    <span className="audit-count">
-                      {r.complete ? '✓ ' : ''}
-                      {r.done} / {plural(r.target, r.unit === 'credits' ? 'credit' : 'course')}
-                      {r.inProgress > 0 && <span className="hint"> · {r.inProgress} in progress</span>}
-                    </span>
+                    {!r.needsCourses && (
+                      <span className="audit-count">
+                        {r.complete ? '✓ ' : ''}
+                        {r.done} / {plural(r.target, r.unit === 'credits' ? 'credit' : 'course')}
+                        {r.inProgress > 0 && <span className="hint"> · {r.inProgress} in progress</span>}
+                      </span>
+                    )}
                   </div>
-                  <div
-                    className="meter"
-                    role="progressbar"
-                    aria-label={`${r.name} progress`}
-                    aria-valuemin={0}
-                    aria-valuemax={r.target}
-                    aria-valuenow={r.done}
-                  >
-                    <span style={{ width: `${r.target ? Math.min(100, (r.done / r.target) * 100) : 100}%` }} />
-                  </div>
+                  {r.needsCourses ? (
+                    <p className="hint audit-courses">Required courses haven’t been selected for this requirement.</p>
+                  ) : (
+                    <>
+                      <div
+                        className="meter"
+                        role="progressbar"
+                        aria-label={`${r.name} progress`}
+                        aria-valuemin={0}
+                        aria-valuemax={r.target}
+                        aria-valuenow={r.done}
+                      >
+                        <span style={{ width: `${(r.done / r.target) * 100}%` }} />
+                      </div>
+                      <p className="hint audit-courses">
+                        {r.counted.length === 0 ? 'No courses counted yet.' : (
+                          <>
+                            Courses counted{' '}
+                            {r.counted.map((course, i) => (
+                              <Fragment key={course._id}>
+                                {i > 0 && ', '}
+                                <Link to={`/catalog/${course._id}`}>{course.code}</Link>
+                              </Fragment>
+                            ))}
+                          </>
+                        )}
+                      </p>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -207,7 +207,7 @@ export default function AdminList() {
                     <tr key={doc._id}>
                       {config.columns.map((c) => (
                         <td key={c.label} className={c.mono ? 'mono' : undefined}>
-                          {c.render(doc)}
+                          {c.render(doc, location.search)}
                         </td>
                       ))}
                       <td className="row-actions">

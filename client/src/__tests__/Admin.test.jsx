@@ -12,6 +12,7 @@ vi.mock('../api.js', () => ({
   getPrograms: vi.fn().mockResolvedValue([]),
   listResource: vi.fn(),
   getAllResource: vi.fn(),
+  getAllEnrollments: vi.fn(),
   getResource: vi.fn(),
   createResource: vi.fn(),
   updateResource: vi.fn(),
@@ -130,6 +131,48 @@ describe('Admin list', () => {
     expect(api.listResource).toHaveBeenLastCalledWith(
       '/sections',
       { q: '', termId: 't27', status: '', page: 1, limit: 25 },
+      TOKEN
+    );
+  });
+
+  it('returns from a roster to the same Sections filters and page', async () => {
+    const section = {
+      _id: 's26', courseId: COP3502, termId: SPRING27, sectionNumber: '0002',
+      crn: '10026', status: 'open', capacity: 30,
+    };
+    api.listResource.mockImplementation(async (_, { page: pageNumber }) => ({
+      items: pageNumber === 2 ? [section] : [{ ...section, crn: '10001' }],
+      total: 26,
+      page: pageNumber,
+      limit: 25,
+    }));
+    api.getResource.mockResolvedValueOnce(section);
+    api.getAllEnrollments.mockResolvedValueOnce([]);
+    loginAs();
+    renderApp('/admin/sections');
+
+    await screen.findByRole('option', { name: 'Spring 2027' });
+    await userEvent.selectOptions(screen.getByLabelText('Term'), 't27');
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'open');
+    await userEvent.click(await screen.findByRole('button', { name: 'Next' }));
+
+    const row = await screen.findByRole('row', { name: /10026/ });
+    const roster = within(row).getByRole('link', { name: 'Roster for COP3502 section 0002 (CRN 10026)' });
+    expect(roster).toHaveAttribute('href', '/teaching/s26?termId=t27&status=open&page=2');
+    await userEvent.click(roster);
+
+    expect(await screen.findByRole('heading', { name: 'COP3502 section 0002' })).toBeInTheDocument();
+    expect(api.getAllEnrollments).toHaveBeenCalledWith({ sectionId: 's26' }, TOKEN);
+    await userEvent.click(screen.getByRole('link', { name: /Back to Sections/ }));
+
+    expect(await screen.findByRole('row', { name: /10026/ })).toBeInTheDocument();
+    await screen.findByRole('option', { name: 'Spring 2027' });
+    expect(screen.getByLabelText('Term')).toHaveValue('t27');
+    expect(screen.getByLabelText('Status')).toHaveValue('open');
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+    expect(api.listResource).toHaveBeenLastCalledWith(
+      '/sections',
+      { q: '', termId: 't27', status: 'open', page: 2, limit: 25 },
       TOKEN
     );
   });
@@ -446,11 +489,35 @@ describe('Admin form', () => {
     await userEvent.type(screen.getByLabelText(/^Catalog year/), '2026');
     await userEvent.click(screen.getByRole('button', { name: 'Add requirement' }));
     await userEvent.type(screen.getByLabelText('Name', { selector: '#req0-name' }), 'Core');
+    await userEvent.selectOptions(screen.getByLabelText('Rule'), 'anyN');
+    await userEvent.type(screen.getByLabelText('How many courses'), '1');
 
     await userEvent.click(screen.getByRole('button', { name: 'Create program' }));
 
     expect(screen.getByText('Core: pick courses or set a filter.')).toBeInTheDocument();
     expect(api.createResource).not.toHaveBeenCalled();
+  });
+
+  it('requires a course selection when saving an existing filter-only complete-all rule', async () => {
+    api.getResource.mockResolvedValueOnce({
+      _id: 'pcs', name: 'Computer Science', type: 'major', catalogYear: 2026,
+      requirements: [{ name: 'Core', rule: 'all', filter: { subject: 'COP' } }],
+    });
+    loginAs();
+    renderApp('/admin/programs/pcs');
+    const courses = await screen.findByRole('combobox', { name: 'Courses' });
+    expect(courses).toHaveAccessibleDescription('Select at least one course for this rule.');
+    expect(screen.queryByLabelText('Minimum level')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByText('Select at least one course for “Core”.')).toBeInTheDocument();
+    expect(api.updateResource).not.toHaveBeenCalled();
+
+    await userEvent.selectOptions(courses, 'c3502');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(api.updateResource).toHaveBeenCalledWith('/programs', 'pcs', expect.objectContaining({
+      requirements: [{ name: 'Core', rule: 'all', courseIds: ['c3502'] }],
+    }), TOKEN);
   });
 
   it("edits a user's name and email but not their login or role", async () => {

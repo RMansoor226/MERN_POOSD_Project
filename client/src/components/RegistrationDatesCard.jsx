@@ -1,34 +1,18 @@
 import { Link } from 'react-router-dom';
-import * as api from '../api.js';
-import { useApi } from '../hooks/useApi.js';
-import { formatDate, plural, registrationStatus } from '../format.js';
+import { formatDate, plural } from '../format.js';
+import LoadError from './LoadError.jsx';
 
 const MAX_TERMS = 4;
 
-// Registration windows that are open now or coming up, soonest first (GET /api/terms).
-export default function RegistrationDatesCard() {
-  const terms = useApi((token) => api.getTerms(token), []);
-
-  const now = new Date();
-  const relevant = (terms.data ?? [])
-    .map((term) => ({ term, status: registrationStatus(term, now) }))
-    .filter(({ status }) => status.state !== 'closed')
-    .sort((a, b) => new Date(a.term.registrationOpens) - new Date(b.term.registrationOpens))
-    .slice(0, MAX_TERMS);
+export default function RegistrationDatesCard({ terms, windows }) {
+  const relevant = windows.slice(0, MAX_TERMS);
 
   return (
     <section className="card" aria-labelledby="registration-heading">
       <h2 id="registration-heading">Registration Dates</h2>
 
       {terms.status === 'loading' && <p className="hint">Loading terms…</p>}
-      {terms.status === 'error' && (
-        <div className="alert alert-error" role="alert">
-          <p>{terms.error}</p>
-          <button type="button" className="btn-secondary" onClick={terms.reload}>
-            Try again
-          </button>
-        </div>
-      )}
+      {terms.status === 'error' && <LoadError message={terms.error} onRetry={terms.reload} />}
 
       {terms.status === 'ready' && relevant.length === 0 && (
         <p className="hint">No registration periods are open or scheduled right now.</p>

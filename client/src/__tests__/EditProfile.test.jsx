@@ -29,9 +29,9 @@ const USER = {
 async function openEditor() {
   localStorage.setItem('auth', JSON.stringify(SESSION));
   renderApp('/home');
-  const card = (await screen.findByRole('heading', { name: 'My Profile' })).closest('section');
-  await userEvent.click(within(card).getByRole('button', { name: 'Edit profile' }));
-  return card;
+  await userEvent.click(screen.getByRole('button', { name: 'Account' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Edit profile' }));
+  return screen.findByRole('region', { name: 'My Profile' });
 }
 
 const save = (card) => userEvent.click(within(card).getByRole('button', { name: 'Save' }));
@@ -50,7 +50,7 @@ describe('Edit profile', () => {
     expect(screen.getByLabelText('Email (optional)')).toHaveValue('ada@example.com');
   });
 
-  it('saves changes, updates the card and the welcome heading, and keeps them after reload', async () => {
+  it('saves changes on the account page and updates the dashboard greeting', async () => {
     api.updateProfile.mockResolvedValue({ ...USER, firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.com' });
     const card = await openEditor();
 
@@ -73,8 +73,15 @@ describe('Edit profile', () => {
     expect(await within(card).findByRole('status')).toHaveTextContent('Profile updated.');
     expect(card).toHaveTextContent('Grace Hopper');
     expect(card).toHaveTextContent('grace@example.com');
-    expect(screen.getByRole('heading', { name: 'Welcome, Grace Hopper' })).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('auth')).firstName).toBe('Grace');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Account' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Edit profile' }));
+    expect(screen.getByLabelText('First name')).toHaveValue('Grace');
+
+    await userEvent.click(screen.getByRole('link', { name: /Back to Home/ }));
+    expect(screen.getByRole('heading', { name: 'Welcome, Grace Hopper' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'My Profile' })).not.toBeInTheDocument();
   });
 
   it('sends an empty email to remove it', async () => {
@@ -108,6 +115,8 @@ describe('Edit profile', () => {
     await userEvent.click(within(card).getByRole('button', { name: 'Cancel' }));
 
     expect(card).toHaveTextContent('Ada Lovelace');
+    expect(card).toHaveTextContent('ada@example.com');
+    expect(card).toHaveTextContent('Student');
     expect(card).not.toHaveTextContent('zzz');
     expect(api.updateProfile).not.toHaveBeenCalled();
   });

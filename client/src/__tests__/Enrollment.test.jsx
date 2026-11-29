@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as api from '../api.js';
 import { renderApp, SESSION } from '../test/renderApp.jsx';
@@ -85,6 +85,45 @@ beforeEach(() => {
 });
 
 describe('Registering from class search', () => {
+  it('disables registration and pagination on previous results while another term loads', async () => {
+    const otherTerm = { ...OPEN_TERM, _id: 'summer', name: 'Summer 2027' };
+    const otherSection = { ...S_OPEN, _id: 'summer-section', crn: '20005', termId: otherTerm };
+    let loadNewTerm;
+    api.getTerms.mockResolvedValue([OPEN_TERM, otherTerm]);
+    api.getSections
+      .mockResolvedValueOnce({ items: [S_OPEN], total: 50, page: 1, limit: 25 })
+      .mockImplementationOnce(() => new Promise((resolve) => { loadNewTerm = resolve; }));
+    loginAs();
+    renderApp('/classes');
+
+    const previous = await screen.findByRole('button', { name: /Register for COP4331/ });
+    expect(previous).toBeEnabled();
+    await userEvent.selectOptions(screen.getByLabelText('Term'), otherTerm._id);
+    expect(screen.getByText(/showing previous sections for Spring 2027/i)).toBeInTheDocument();
+    expect(previous).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await userEvent.click(previous);
+    expect(api.registerForSection).not.toHaveBeenCalled();
+
+    await act(async () => loadNewTerm({ items: [otherSection], total: 1, page: 1, limit: 25 }));
+    const current = await screen.findByRole('row', { name: /20005/ });
+    expect(within(current).getByRole('button', { name: /Register for COP4331/ })).toBeEnabled();
+    expect(screen.queryByRole('row', { name: /10005/ })).toBeNull();
+  });
+
+  it('shows a waitlist action and status when the queue has priority over an unfilled seat', async () => {
+    api.getSections.mockResolvedValue({
+      items: [{ ...S_FULL, enrolledCount: 1 }], total: 1, page: 1, limit: 25,
+    });
+    loginAs();
+    renderApp('/classes');
+
+    const row = await screen.findByRole('row', { name: /10004/ });
+    expect(within(row).getByText('Waitlist available')).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: /Join waitlist/ })).toBeEnabled();
+    expect(within(row).queryByText('Open')).toBeNull();
+  });
+
   it('offers Register, Join waitlist, Full, and shows what the student already holds', async () => {
     loginAs();
     renderApp('/classes');
@@ -127,6 +166,7 @@ describe('Registering from class search', () => {
     const banner = (await screen.findByText(/You're registered/)).closest('.alert');
     expect(banner).toHaveTextContent("You're registered for COP4331 section 0002.");
     expect(banner).toHaveTextContent('Note: COP4331L is a corequisite');
+    expect(banner.closest('tr').previousElementSibling).toBe(row);
     await waitFor(() => expect(api.getSections).toHaveBeenCalledTimes(2)); // seat counts reloaded
     expect(api.getAllEnrollments).toHaveBeenCalledTimes(2);
   });
@@ -158,6 +198,7 @@ describe('Registering from class search', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent("Couldn't register for COP4331 section 0002: Prerequisites not met");
     expect(alert).toHaveTextContent('Requires COP3503 (C or better) and COT3100.');
+    expect(alert.closest('tr').previousElementSibling).toBe(row);
   });
 
   it('says when registration has not opened yet', async () => {
@@ -239,18 +280,32 @@ describe('Student home: schedule and waitlists', () => {
       _id: 'abc123', firstName: 'Ada', lastName: 'Lovelace', login: 'ada', role: 'student',
       declarations: [{ programId: 'pcs', catalogYear: 2025 }],
     });
-    api.getProgram.mockResolvedValue({
+    api.getAllEnrollments.mockResolvedValueOnce([
+      enrollment('e1', S_MINE, 'enrolled'),
+      enrollment('e2', section('s5', '10007', '0001', MAC2311), 'completed', { grade: 'B' }),
+      enrollment('e4', section('s6', '9000', '0001', course('cx', 'COT3100', 'Discrete')), 'completed', { grade: 'A' }),
+    ]);
+    api.getProgram.mockResolvedValueOnce({
       _id: 'pcs', name: 'Computer Science', totalCredits: 120,
-      requirements: [{ name: 'Core', rule: 'all', courseIds: ['c3502', 'cx'] }],
+      requirements: [
+        { name: 'Core', rule: 'all', courseIds: ['c3502', 'cx'] },
+        { name: 'Legacy', rule: 'all', filter: { subject: 'COT' } },
+      ],
     });
     loginAs();
     renderApp('/home');
 
     const card = (await screen.findByRole('heading', { name: 'Degree Progress' })).closest('section');
     expect(await within(card).findByRole('link', { name: 'Computer Science' })).toHaveAttribute('href', '/programs/pcs');
-    expect(card).toHaveTextContent('3 of 120 credits earned');
+    expect(card).toHaveTextContent('7 credits earned overall');
+    expect(card).toHaveTextContent('3 of 120 credits counted toward this program');
+    expect(card).toHaveTextContent('0 of 2 requirements complete');
     expect(card).toHaveTextContent('1 / 2 courses');
     expect(card).toHaveTextContent('1 in progress');
+    expect(within(card).getByRole('link', { name: 'COT3100' })).toHaveAttribute('href', '/catalog/cx');
+    expect(within(card).queryByRole('link', { name: 'MAC2311' })).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Required courses haven’t been selected for this requirement.');
+    expect(within(card).queryByRole('progressbar', { name: 'Legacy progress' })).not.toBeInTheDocument();
     expect(within(card).getByRole('progressbar', { name: 'Core progress' })).toHaveAttribute('aria-valuenow', '1');
   });
 });

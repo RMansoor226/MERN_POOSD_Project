@@ -38,16 +38,18 @@ export default function ClassSearch() {
   const [draft, setDraft] = useState(course);
   useEffect(() => setDraft(course), [course]);
 
+  const queryKey = JSON.stringify([termId, course, status, modality, page]);
   const results = useApi(
     termId
       ? async (token) => {
           let courseId;
           if (course) {
             const resolved = await resolveCourse(course, token);
-            if (!resolved.courseId) return { unmatched: resolved.matches };
+            if (!resolved.courseId) return { queryKey, termId, unmatched: resolved.matches };
             courseId = resolved.courseId;
           }
-          return api.getSections({ termId, courseId, status, modality, page, limit: SECTIONS_PER_PAGE }, token);
+          const data = await api.getSections({ termId, courseId, status, modality, page, limit: SECTIONS_PER_PAGE }, token);
+          return { ...data, queryKey, termId };
         }
       : null,
     [termId, course, status, modality, page]
@@ -59,6 +61,9 @@ export default function ClassSearch() {
     setParams(cleanParams({ term: params.get('term') ?? '', course, status, modality, page: '', ...changes }));
 
   const data = results.data;
+  // The previous page stays visible, but its controls are disabled immediately.
+  const stale = Boolean(data && data.queryKey !== queryKey);
+  const resultTerm = terms.data?.find((t) => t._id === data?.termId);
 
   return (
     <AppLayout>
@@ -71,7 +76,7 @@ export default function ClassSearch() {
       {terms.data?.length > 0 && (
         <>
           <form
-            className="filters"
+            className="filters class-search-filters"
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
@@ -132,30 +137,49 @@ export default function ClassSearch() {
         </>
       )}
 
-      {registration.banner}
       {results.status === 'error' && <LoadError message={results.error} onRetry={results.reload} />}
-      {results.status === 'loading' && !data && <p role="status">Searching…</p>}
-
-      {data?.unmatched && (
-        <p className="card" role="status">
-          {data.unmatched.length === 0
-            ? `No course matches “${course}”.`
-            : `“${course}” matches several courses: ${data.unmatched.slice(0, 10).join(', ')}${
-                data.unmatched.length > 10 ? ', …' : ''
-              }. Enter one course code.`}
+      {termId && (
+        <p className="hint class-search-status" role="status">
+          {stale && data.items?.length
+            ? `Updating results. Showing previous sections${resultTerm ? ` for ${resultTerm.name}` : ''}.`
+            : (stale || results.status === 'loading') && 'Searching…'}
         </p>
       )}
 
+      {!stale && data?.unmatched && (
+        <div className="card">
+          {data.unmatched.length === 0 ? (
+            <p role="status">No course matches “{course}”.</p>
+          ) : (
+            <>
+              <p role="status">“{course}” matches several courses. Choose one to see its sections.</p>
+              <ul className="course-suggestions" aria-label="Matching courses">
+                {data.unmatched.slice(0, 10).map((code) => (
+                  <li key={code}>
+                    <button type="button" className="btn-secondary btn-small" onClick={() => update({ course: code })}>
+                      {code}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {data.unmatched.length > 10 && <p className="hint">Showing the first 10 matches. Refine your search for more.</p>}
+            </>
+          )}
+        </div>
+      )}
+
       {data?.items && (
-        <div aria-busy={results.status === 'loading'}>
+        <div aria-busy={stale}>
           {data.items.length === 0 ? (
-            <p className="card">No sections match these filters.</p>
+            !stale && <p className="card">No sections match these filters.</p>
           ) : (
             <SectionTable
               sections={data.items}
-              showCourse
-              caption={`Sections for ${term?.name ?? 'the selected term'}`}
-              action={registration.action && ((s) => registration.action(s, term))}
+              searchLayout
+              stale={stale}
+              caption={`Sections for ${resultTerm?.name ?? 'the selected term'}`}
+              action={registration.action && ((s) => registration.action(s, resultTerm, stale))}
+              feedback={stale ? undefined : registration.feedback}
               actionLabel="Register"
             />
           )}
@@ -164,6 +188,7 @@ export default function ClassSearch() {
             limit={data.limit}
             total={data.total}
             noun="sections"
+            disabled={stale}
             onPageChange={(p) => update({ page: p })}
           />
         </div>

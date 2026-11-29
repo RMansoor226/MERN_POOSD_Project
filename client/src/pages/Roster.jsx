@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import * as api from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
@@ -84,6 +84,8 @@ function GradeCell({ enrollment, onSaved }) {
 // Class roster for one section (instructor of the section, or an admin).
 export default function Roster() {
   const { sectionId } = useParams();
+  const { session } = useAuth();
+  const { search } = useLocation();
   const roster = useApi((token) => loadRoster(sectionId, token), [sectionId]);
   const [showDropped, setShowDropped] = useState(false);
   const [flash, setFlash] = useState('');
@@ -103,7 +105,11 @@ export default function Roster() {
   return (
     <AppLayout>
       <p className="breadcrumb">
-        <Link to="/home">← My Teaching</Link>
+        {session.role === 'admin' ? (
+          <Link to={{ pathname: '/admin/sections', search }}>← Back to Sections</Link>
+        ) : (
+          <Link to="/home">← My Teaching</Link>
+        )}
       </p>
 
       {roster.status === 'error' && <LoadError message={roster.error} onRetry={roster.reload} />}

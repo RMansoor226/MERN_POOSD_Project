@@ -6,7 +6,7 @@ import { formatDate, instructorName, MODALITY_LABELS } from '../format.js';
 //
 //   path        API collection path
 //   label(doc)  how a record appears in pickers and messages
-//   columns     list table: [{ label, render(doc) }]
+//   columns     list table: [{ label, render(doc, search) }]
 //   fields      form: [{ name, label, type, required, ref, options, createOnly, hint, ... }]
 //               types: text, textarea, number, select, date, ref, refMulti, tags,
 //                      meetings, prereqs, requirements
@@ -158,8 +158,13 @@ export const RESOURCES = {
       { label: 'Term', render: (s) => name(s.termId) },
       { label: 'Seats', render: (s) => `${s.enrolledCount ?? 0}/${s.capacity}` },
       { label: 'Status', render: (s) => s.status },
-      // plain .js file, so createElement instead of JSX
-      { label: 'Roster', render: (s) => createElement(Link, { to: `/teaching/${s._id}` }, 'Roster') },
+      {
+        label: 'Roster',
+        render: (s, search) => createElement(Link, {
+          to: { pathname: `/teaching/${s._id}`, search },
+          'aria-label': `Roster for ${s.courseId?.code ?? 'course'} section ${s.sectionNumber} (CRN ${s.crn})`,
+        }, 'Roster'),
+      },
     ],
     fields: [
       {

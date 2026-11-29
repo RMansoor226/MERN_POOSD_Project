@@ -152,6 +152,19 @@ describe('Program detail', () => {
     expect(api.getDepartments).not.toHaveBeenCalled(); // no departmentId on this program
   });
 
+  it('flags a complete-all rule with no course selections', async () => {
+    api.getProgram.mockResolvedValueOnce({
+      ...CS_MAJOR,
+      requirements: [{ name: 'Core', rule: 'all', filter: { subject: 'COP' } }],
+    });
+    login();
+    renderApp('/programs/pcs');
+
+    const req = (await screen.findByRole('heading', { name: 'Core' })).closest('section');
+    expect(req).toHaveTextContent('Required courses haven’t been selected for this requirement.');
+    expect(api.getAllCourses).not.toHaveBeenCalled();
+  });
+
   it('handles a program with no requirements', async () => {
     login();
     renderApp('/programs/pcert');

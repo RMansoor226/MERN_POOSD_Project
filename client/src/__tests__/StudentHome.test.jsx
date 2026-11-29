@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import * as api from '../api.js';
+import { formatDate } from '../format.js';
 import { renderApp, SESSION } from '../test/renderApp.jsx';
 
 vi.mock('../api.js', () => ({
@@ -45,37 +46,53 @@ beforeEach(() => {
 
 describe('Student home page', () => {
   it('greets the student immediately from the login session', () => {
-    api.getUser.mockReturnValue(new Promise(() => {})); // never resolves
+    const pending = new Promise(() => {});
+    api.getUser.mockReturnValueOnce(pending);
+    api.getAllEnrollments.mockReturnValueOnce(pending);
+    api.getTerms.mockReturnValueOnce(pending);
     renderHome();
 
     expect(screen.getByRole('heading', { name: 'Welcome, Ada Lovelace' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/loading your profile/i);
+    expect(screen.getByRole('status')).toHaveTextContent(/loading your programs/i);
+    expect(screen.getByRole('link', { name: 'Find classes' })).toHaveAttribute('href', '/classes');
   });
 
-  it('requests the profile with the user id and token', async () => {
+  it('requests the user record for declared programs', async () => {
     renderHome();
 
-    await screen.findByRole('heading', { name: 'My Profile' });
+    await screen.findByRole('heading', { name: 'Declared Programs' });
     expect(api.getUser).toHaveBeenCalledWith('abc123', 'fake.jwt.token');
   });
 
-  it('shows the profile details', async () => {
+  it('leads with the schedule and keeps related cards together in reading order', async () => {
     renderHome();
 
-    const profile = (await screen.findByRole('heading', { name: 'My Profile' })).closest('section');
-    expect(profile).toHaveTextContent('Ada Lovelace');
-    expect(profile).toHaveTextContent('ada@example.com');
-    expect(profile).toHaveTextContent('Student'); // role is capitalized for display
-    expect(profile).toHaveTextContent('ada'); // login
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Declared Programs' });
+    const main = within(screen.getByRole('main'));
+    expect(main.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'My Schedule', 'Waitlists', 'Degree Progress', 'Declared Programs', 'Registration Dates',
+    ]);
+    const schedule = main.getByRole('region', { name: 'My Schedule' });
+    expect(within(schedule).getByRole('link', { name: 'Find classes' })).toHaveAttribute('href', '/classes');
+    expect(main.queryByText('ada@example.com')).not.toBeInTheDocument();
   });
 
-  it('shows "Not provided" when the student has no email', async () => {
-    api.getUser.mockResolvedValue({ ...USER, email: undefined });
+  it('opens the Account menu by keyboard and restores focus on Escape', async () => {
     renderHome();
 
-    const profile = (await screen.findByRole('heading', { name: 'My Profile' })).closest('section');
-    expect(profile).toHaveTextContent('Not provided');
+    await screen.findByRole('heading', { name: 'Declared Programs' });
+    const account = screen.getByRole('button', { name: 'Account' });
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Edit profile' })).not.toBeInTheDocument();
+
+    account.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(account).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'Edit profile' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(account).toHaveFocus();
+    expect(account).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('lists each declared program with its catalog year', async () => {
@@ -97,7 +114,7 @@ describe('Student home page', () => {
   it('shows the schedule, waitlist and degree progress cards with no placeholders left', async () => {
     renderHome();
 
-    await screen.findByRole('heading', { name: 'My Profile' });
+    await screen.findByRole('heading', { name: 'Degree Progress' });
     for (const title of ['My Schedule', 'Waitlists', 'Degree Progress']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
@@ -149,6 +166,35 @@ describe('Student home page', () => {
       const c = await card();
 
       expect(await within(c).findByText(/no registration periods are open or scheduled/i)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Find classes' })).toHaveAttribute('href', '/classes');
+    });
+
+    it('features the closest active deadline and links Class Search to that term', async () => {
+      const closingSoon = term('summer', 'Summer 2027', -3, 3);
+      api.getTerms.mockResolvedValue([
+        term('spring', 'Spring 2027', -10, 9),
+        term('fall', 'Fall 2027', 1, 90),
+        closingSoon,
+      ]);
+      renderHome();
+
+      const schedule = within(screen.getByRole('region', { name: 'My Schedule' }));
+      const deadline = await schedule.findByText('Summer 2027 registration');
+      expect(deadline.closest('p')).toHaveTextContent(`Closes ${formatDate(closingSoon.registrationCloses)}`);
+      expect(schedule.getByRole('link', { name: 'Find classes' })).toHaveAttribute('href', '/classes?term=summer');
+      expect(api.getTerms).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the next opening and its deadline when registration is upcoming', async () => {
+      const next = term('fall', 'Fall 2027', 8, 60);
+      api.getTerms.mockResolvedValue([term('later', 'Spring 2028', 90, 120), next]);
+      renderHome();
+
+      const schedule = within(screen.getByRole('region', { name: 'My Schedule' }));
+      const deadline = await schedule.findByText('Fall 2027 registration');
+      expect(deadline.closest('p')).toHaveTextContent(`Opens ${formatDate(next.registrationOpens)}`);
+      expect(deadline.closest('p')).toHaveTextContent(`Closes ${formatDate(next.registrationCloses)}`);
+      expect(schedule.getByRole('link', { name: 'Find classes' })).toHaveAttribute('href', '/classes?term=fall');
     });
 
     it('shows an error with a retry button', async () => {
@@ -162,15 +208,16 @@ describe('Student home page', () => {
     });
   });
 
-  it('shows an error with a retry button, and retry reloads the profile', async () => {
+  it('keeps the schedule visible when program information fails and can retry', async () => {
     api.getUser.mockRejectedValueOnce(new Error('Cannot reach the server. Please try again.'));
     renderHome();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/cannot reach the server/i);
+    expect(screen.getByRole('region', { name: 'My Schedule' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByRole('heading', { name: 'My Profile' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Declared Programs' })).toBeInTheDocument();
     expect(api.getUser).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -183,10 +230,11 @@ describe('Student home page', () => {
     expect(localStorage.getItem('auth')).toBeNull();
   });
 
-  it('logs out from the top bar', async () => {
+  it('logs out from the Account menu', async () => {
     renderHome();
-    await screen.findByRole('heading', { name: 'My Profile' });
+    await screen.findByRole('heading', { name: 'Declared Programs' });
 
+    await userEvent.click(screen.getByRole('button', { name: 'Account' }));
     await userEvent.click(screen.getByRole('button', { name: 'Log Out' }));
 
     expect(screen.getByRole('heading', { name: 'Log In' })).toBeInTheDocument();

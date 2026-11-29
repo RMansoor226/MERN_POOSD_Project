@@ -3,7 +3,6 @@ import * as api from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useApi } from '../hooks/useApi.js';
 import { useCurrentUser } from '../hooks/useCurrentUser.js';
-import ComingSoonCard from '../components/ComingSoonCard.jsx';
 import ProfileCard from '../components/ProfileCard.jsx';
 import SectionTable from '../components/SectionTable.jsx';
 import LoadError from '../components/LoadError.jsx';
@@ -95,22 +94,11 @@ export default function StaffHome() {
         {session.role === 'instructor' && <TeachingCard />}
         {status === 'ready' && <ProfileCard user={user} onUserUpdated={setUser} />}
 
-        {session.role === 'advisor' && (
-          <>
-            <ComingSoonCard
-              title="My Advisees"
-              description="Students assigned to you, with their declared programs, will show here."
-              endpoint="a way for advisors to find students (GET /api/users is admin-only)"
-            />
-            <ComingSoonCard
-              title="Degree Audits"
-              description="Completed and remaining requirements for each advisee will show here."
-              endpoint="advisee lookup (advisors can already read GET /api/enrollments?studentId=)"
-            />
-          </>
-        )}
         <section className="card">
           <h2>Browse</h2>
+          {session.role === 'advisor' && (
+            <p>Review course descriptions, section availability, and program requirements to help students plan their schedules.</p>
+          )}
           <p>
             <Link to="/catalog">Course Catalog</Link>
           </p>

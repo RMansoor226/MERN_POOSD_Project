@@ -45,15 +45,17 @@ export function seatInfo(section) {
   const open = Math.max(0, section.capacity - enrolled);
   const waitCap = section.waitlistCapacity ?? 0;
   const waitCount = section.waitlistCount ?? 0;
+  const canRegister = section.status === 'open' && open > 0 && waitCount === 0;
+  const canJoinWaitlist = section.status === 'open' && !canRegister && waitCap > waitCount;
 
   let label;
   if (section.status === 'cancelled') label = 'Cancelled';
   else if (section.status === 'closed') label = 'Closed';
-  else if (open > 0) label = 'Open';
-  else if (waitCap > waitCount) label = 'Waitlist';
+  else if (canRegister) label = 'Open';
+  else if (canJoinWaitlist) label = 'Waitlist';
   else label = 'Full';
 
-  return { open, capacity: section.capacity, waitCount, waitCap, label };
+  return { open, capacity: section.capacity, waitCount, waitCap, label, canRegister, canJoinWaitlist };
 }
 
 // Picks the term a student most likely wants to browse:

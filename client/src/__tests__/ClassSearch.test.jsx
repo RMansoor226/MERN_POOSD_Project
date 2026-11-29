@@ -144,8 +144,8 @@ describe('Class search', () => {
     expect(api.getSections).toHaveBeenCalledWith(expect.objectContaining({ courseId: 'c4331' }), TOKEN);
   });
 
-  it('asks for one course when the text matches several', async () => {
-    api.getCourses.mockResolvedValue({
+  it('lets the student select a course when the search matches several', async () => {
+    api.getCourses.mockResolvedValueOnce({
       items: [
         { _id: 'a', code: 'COP3502' },
         { _id: 'b', code: 'COP3503' },
@@ -157,8 +157,13 @@ describe('Class search', () => {
     login();
     renderApp('/classes?course=COP');
 
-    expect(await screen.findByText(/matches several courses: COP3502, COP3503/)).toBeInTheDocument();
+    expect(await screen.findByText(/matches several courses/)).toBeInTheDocument();
     expect(api.getSections).not.toHaveBeenCalled();
+
+    api.getCourses.mockResolvedValueOnce({ items: [{ _id: 'b', code: 'COP3503' }] });
+    await userEvent.click(screen.getByRole('button', { name: 'COP3503' }));
+    expect(screen.getByLabelText('Course')).toHaveValue('COP3503');
+    await waitFor(() => expect(api.getSections).toHaveBeenCalledWith(expect.objectContaining({ courseId: 'b' }), TOKEN));
   });
 
   it('says when no course matches', async () => {

@@ -54,7 +54,7 @@ describe('Theme toggle', () => {
     localStorage.setItem('theme', 'dark');
     localStorage.setItem('auth', JSON.stringify(SESSION));
     renderApp('/home');
-    await screen.findByRole('heading', { name: 'My Profile' });
+    await screen.findByRole('heading', { name: 'Declared Programs' });
 
     expect(theme()).toBe('dark');
     expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: 'Switch to light mode' }));

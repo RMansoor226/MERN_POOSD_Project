@@ -21,11 +21,10 @@ const toForm = (user) => ({
   email: user.email ?? '',
 });
 
-// Shows the student's profile, with an Edit button that turns it into a form.
-// Saving calls PATCH /api/users/:id and updates the card and the welcome heading.
-export default function ProfileCard({ user, onUserUpdated }) {
+// Shows the profile and edits the same fields on the account page or staff home.
+export default function ProfileCard({ user, onUserUpdated, startInEditMode = false }) {
   const { session, signOut, updateSession } = useAuth();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startInEditMode);
   const [form, setForm] = useState(() => toForm(user));
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
