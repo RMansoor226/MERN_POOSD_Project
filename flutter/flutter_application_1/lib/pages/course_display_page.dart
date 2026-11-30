@@ -1,7 +1,5 @@
-import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
-import 'package:intl/intl.dart';
 
 import 'package:flutter_application_1/pages/home_page.dart';
 import 'package:flutter_application_1/pages/admin_page.dart';

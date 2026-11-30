@@ -1,12 +1,10 @@
 import 'package:flutter_application_1/pages/admin_page_display.dart';
 import 'package:material_ui/material_ui.dart';
 import 'dart:convert';
-import 'package:intl/intl.dart';
 
 import 'package:flutter_application_1/pages/course_catalog_page.dart';
 import 'package:flutter_application_1/pages/class_search_page.dart';
 import 'package:flutter_application_1/pages/programs_page.dart';
-import 'package:flutter_application_1/pages/program_display_page.dart';
 
 import '../services/auth_service.dart';
 import '../services/admin_service.dart';
@@ -543,6 +541,7 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('terms: $terms');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => AdminPageDisplay(userId: widget.userId, pageType: 'terms', title: 'Term Management', information: terms, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(right: 24, bottom: 8),
@@ -605,6 +604,7 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('instructors: $instructors');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => AdminPageDisplay(userId: widget.userId, pageType: 'instructors', title: 'Instructor Management', information: instructors, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(left: 24, bottom: 8),
@@ -662,6 +662,8 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('courses: $courses');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                      AdminPageDisplay(userId: widget.userId, pageType: 'courses', title: 'Course Management', information: courses, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(right: 24, bottom: 8),
@@ -724,6 +726,8 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('Sections $sections');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                      AdminPageDisplay(userId: widget.userId, pageType: 'sections', title: 'Section Management', information: sections, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(left: 24, bottom: 8),
@@ -781,6 +785,8 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('programs: $programs');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                      AdminPageDisplay(userId: widget.userId, pageType: 'programs', title: 'Program Management', information: programs, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(right: 24, bottom: 8),
@@ -843,6 +849,8 @@ class _AdminPageState extends State<AdminPage> {
                   GestureDetector(
                     onTap: () {
                       debugPrint('users: $users');
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                      AdminPageDisplay(userId: widget.userId, pageType: 'users', title: 'User Management', information: users, role: widget.role,)));
                     },
                     child: Container(
                       padding: const EdgeInsets.only(left: 24, bottom: 8),

@@ -1,69 +1,125 @@
+import 'package:flutter_application_1/pages/admin_pages/departments_page.dart';
+import 'package:flutter_application_1/pages/admin_pages/terms_page.dart';
+import 'package:flutter_application_1/services/admin_service.dart';
 import 'package:material_ui/material_ui.dart';
-import 'dart:convert';
 import 'package:intl/intl.dart';
 
 import 'package:flutter_application_1/pages/course_catalog_page.dart';
 import 'package:flutter_application_1/pages/class_search_page.dart';
 import 'package:flutter_application_1/pages/programs_page.dart';
-import 'package:flutter_application_1/pages/program_display_page.dart';
+import 'package:flutter_application_1/pages/admin_page.dart';
 
 import '../services/auth_service.dart';
-import '../services/admin_service.dart';
 
 
 class AdminPageDisplay extends StatefulWidget {
-  const AdminPageDisplay({super.key, required this.userId, required this.pageType, required this.role, this.title, this.information});
+  const AdminPageDisplay({super.key, required this.userId, required this.pageType, required this.role, this.title, required this.information});
 
   final String userId;
   final String pageType;
   final String role;
   final String? title;
-  final List<dynamic>? information;
+  final List<dynamic> information;
 
   @override
   State<AdminPageDisplay> createState() => _AdminPageDisplayState();
 }
 
 class _AdminPageDisplayState extends State<AdminPageDisplay> {
-  final _formKey = GlobalKey<FormState>();
   final authService = AuthService();
   final adminService = AdminService();
 
-  String? userText;
+  List<dynamic> curInfo = [];
 
-  // user information
-  String? firstName;
-  String? lastName;
-  String? login;
-  String? email;
-  String? role;
+  // search function stuff
+  final searchController = TextEditingController();
+  List<dynamic> filteredInfo = [];
+  String query = '';
 
-  // admin info
-  List<dynamic> departments = [];
-  List<dynamic> terms = [];
-  List<dynamic> instructors = [];
-  List<dynamic> courses = [];
-  List<dynamic> sections = [];
-  List<dynamic> programs = [];
-  List<dynamic> users = [];
+  // instructor search
+
+
+  void getFilteredInfo() {
+    final q = query.toLowerCase();
+
+    final type = widget.pageType;
+    if (type == 'departments') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          debugPrint(i.toString());
+          if (i['code'].toLowerCase().contains(q) || i['name'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+    else if (type == 'terms') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          if (i['name'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+    else if (type == 'instructors') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          final name = '${i['firstName']} ${i['lastName']}';
+          if (name.toLowerCase().contains(q) || i['email'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+    else if (type == 'courses') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          final code = i['subject'] + i['number'];
+          if (code.toLowerCase().contains(q) || i['title'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+    else if (type == 'sections') {
+      setState(() {
+        filteredInfo = curInfo;
+      });
+    }
+    else if (type == 'programs') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          if (i['name'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+    else if (type == 'users') {
+      setState(() {
+        filteredInfo = curInfo.where((i) {
+          final name = '${i['firstName']} ${i['lastName']}';
+          if (name.toLowerCase().contains(q) || i['login'].toLowerCase().contains(q) || i['email'].toLowerCase().contains(q)) {
+            return true;
+          }
+          return false;
+        }).toList();
+      });
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    curInfo = widget.information;
+    getFilteredInfo();
   }
-
-  @override
-  void dispose() {
-    firstNameController.dispose();
-    lastNameController.dispose();
-    emailController.dispose();
-    super.dispose();
-  }
-
-  final firstNameController = TextEditingController();
-  final lastNameController = TextEditingController();
-  final emailController = TextEditingController();
-  bool isEditing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -159,16 +215,533 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextButton(
-                onPressed:() {
-                  Navigator.pop(context);
-                },
-                child: Text(
-                  'Back to Admin',
-                  style: TextStyle(color: theme.colorScheme.secondary, fontSize: 16,
-                  decoration: TextDecoration.underline, decorationColor: theme.colorScheme.primary, decorationThickness: 2
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AdminPage(
+                            userId: widget.userId,
+                            role: widget.role,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      'Back to Admin',
+                      style: TextStyle(
+                        color: theme.colorScheme.secondary,
+                        fontSize: 16,
+                        decoration: TextDecoration.underline,
+                        decorationColor: theme.colorScheme.primary,
+                        decorationThickness: 2,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsetsGeometry.all(8),
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        if (widget.pageType == 'departments') {
+                          final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          DepartmentsPage(userId: widget.userId, role: widget.role, method: 'post')));
+
+                          if (!mounted || result == null) return;
+
+                          setState(() {
+                            curInfo.add(result['response']);
+                            filteredInfo.add(result['response']);
+                          });
+                          getFilteredInfo();
+                        } 
+                        else if (widget.pageType == 'terms') {
+                          final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          TermsPage(userId: widget.userId, role: widget.role, method: 'post')));
+
+                          if (!mounted || result == null) return;
+
+                          setState(() {
+                            curInfo.add(result['response']);
+                            filteredInfo.add(result['response']);
+                          });
+                          getFilteredInfo();
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary
+                      ),
+                      child: Text('Create +', style: TextStyle(color: theme.colorScheme.secondary),)
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: Container(
+                  width: 360,
+                  padding: const EdgeInsets.all(28),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    border: Border(
+                      top: BorderSide(
+                        color: theme.colorScheme.primary,
+                        width: 4
+                      )
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: searchController,
+                          decoration: const InputDecoration(labelText: 'Search'),
+                          style: TextStyle(color: theme.colorScheme.secondary),
+                          keyboardType: TextInputType.text,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () {
+                          query = searchController.text;
+                          getFilteredInfo();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary
+                        ),
+                        child: Text('Search', style: TextStyle(color: theme.colorScheme.secondary),)
+                      ),
+                    ],
                   ),
                 ),
+              ),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                itemCount: filteredInfo.length,
+                itemBuilder: (context, index) {
+                  final info = filteredInfo[index];
+
+                  return Padding(
+                    padding: EdgeInsets.only(left: 24, right:24, bottom: 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border(
+                          left: BorderSide(
+                            color: theme.colorScheme.primary,
+                            width: 4
+                          ),
+                        )
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (widget.pageType == 'departments')
+                          Expanded( // department list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['name']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Code:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['code']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'terms')
+                          Expanded( // terms list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['name']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Classes:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${DateFormat('MMM d, yyyy').format(DateTime.parse(info['startDate'] as String))} - '
+                                  '${DateFormat('MMM d, yyyy').format(DateTime.parse(info['endDate'] as String))}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Registration:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${DateFormat('MMM d, yyyy').format(DateTime.parse(info['registrationOpens'] as String))} - '
+                                  '${DateFormat('MMM d, yyyy').format(DateTime.parse(info['registrationCloses'] as String))}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'instructors')
+                          Expanded( // instructors list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['firstName']} ${info['lastName']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Email:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['email']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'courses')
+                          Expanded( // courses list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['title']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Code:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['subject']}${info['number']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Credits:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['credits']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Department::',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['departmentId']['name']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'sections')
+                          Expanded( // sections list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['courseId']['title']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Code:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['courseId']['code']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Section:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['sectionNumber']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Term:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['termId']['name']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Seats:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['enrolledCount']}/${info['capacity']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Status:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['status']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Roster:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'put roster textbutton here',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'programs')
+                          Expanded( // programs list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['name']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Type:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['degree'] != null ? (info['degree'] + ' ' ) : ''}${info['type']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Catalog:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['catalogYear']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Credits:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['totalCredits']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          )
+                          else if (widget.pageType == 'users')
+                          Expanded( // users list
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${info['firstName']} ${info['lastName']}',
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Login:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['login']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Email:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['email'] ?? '---'}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Role:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['role']}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  'Programs:',
+                                  style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
+                                  textAlign: TextAlign.left,
+                                ),
+                                Text(
+                                  '${info['declarations'].length}',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
+                                  textAlign: TextAlign.left,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ElevatedButton(
+                                onPressed: () async {
+                                  if (widget.pageType == 'departments') {
+                                    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => DepartmentsPage(userId: widget.userId, department: info, role: widget.role, method: 'patch')));
+                                    if (!mounted) return;
+                                    setState(() {
+                                      info['code'] = result['code'];
+                                      info['name'] = result['name'];
+                                    });
+                                    getFilteredInfo();
+                                  }
+                                  else if (widget.pageType == 'terms') {
+                                    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => TermsPage(userId: widget.userId, term: info, role: widget.role, method: 'patch')));
+                                    if (!mounted) return;
+                                    setState(() {
+                                      info['name'] = result['name'];
+                                      info['year'] = result['year'];
+                                      info['season'] = result['season'];
+                                      info['startDate'] = result['startDate'];
+                                      info['endDate'] = result['endDate'];
+                                      info['registrationOpens'] = result['registrationOpens'];
+                                      info['registrationCloses'] = result['registrationCloses'];
+                                    });
+                                    getFilteredInfo();
+                                  }
+                                  
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.primary,
+                                  foregroundColor: theme.colorScheme.secondary,
+                                  shape: const CircleBorder(),
+                                  padding: EdgeInsets.zero,
+                                  fixedSize: const Size(40, 40),
+                                ),
+                                child: const Icon(Icons.edit),
+                              ),
+                              const SizedBox(height: 8,),
+                              ElevatedButton(
+                                onPressed: () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (context) => AlertDialog(
+                                      backgroundColor: theme.colorScheme.primaryContainer,
+                                      title: Text('Delete?', style: TextStyle(color: theme.colorScheme.secondary)),
+                                      content: Text('Are you sure you want to delete this?', style: TextStyle(color: theme.colorScheme.secondary)),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(context).pop(false),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () => Navigator.of(context).pop(true),
+                                          child: const Text('Delete'),
+                                        ),
+                                      ],
+                                    )
+                                  );
+
+                                  if (confirmed != true || !context.mounted) return;
+
+                                  try {
+                                    final response = await adminService.delete(info['_id'], widget.pageType);
+                                    
+                                    if (!context.mounted) return;
+
+                                    if (response.statusCode >= 200 && response.statusCode < 300) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Successfully deleted.')),
+                                      );
+                                      setState(() {
+                                        filteredInfo.remove(info);
+                                        curInfo.remove(info);
+                                      });
+                                    } else {
+                                      debugPrint('Request failed: ${response.statusCode} ${response.body}');
+                                    }
+                                  } catch (e) {
+                                    debugPrint('Could not load user: $e');
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.primary,
+                                  foregroundColor: theme.colorScheme.secondary,
+                                  shape: const CircleBorder(),
+                                  padding: EdgeInsets.zero,
+                                  fixedSize: const Size(40, 40),
+                                ),
+                                child: const Icon(Icons.delete),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ), 
+                    )
+                  );
+                }
               ),
               Container(
                 padding: const EdgeInsets.all(24),
@@ -203,7 +776,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
                       Wrap(
                         children: [
                           Text(
-                            '${widget.information}',
+                            '${filteredInfo.isNotEmpty ? filteredInfo : widget.information}',
                             textAlign: TextAlign.left,
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: theme.colorScheme.secondary),
                           ),
@@ -212,7 +785,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
                     ]
                   )
                 )
-              )
+              ),
             ],
           )
         )

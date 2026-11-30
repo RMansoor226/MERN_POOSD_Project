@@ -49,7 +49,7 @@ class _CourseCatalogPage extends State<CourseCatalogPage> {
     try {
       final response = await departmentService.getAllDepartments();
 
-      if (response.statusCode >= 200 || response.statusCode < 300) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
         final departmentData = jsonDecode(response.body);
 
         setState(() {
@@ -83,7 +83,7 @@ class _CourseCatalogPage extends State<CourseCatalogPage> {
     try {
       final response = await courseService.getAllCourses();
 
-      if (response.statusCode >= 200 || response.statusCode < 300) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
         final courseData = jsonDecode(response.body);
 
         allCourses = courseData['items'];
