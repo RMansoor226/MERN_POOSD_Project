@@ -247,13 +247,14 @@ class AdminService {
     );
   }
 
-  Future<http.Response> postInstructor(
-    String firstName,
-    String lastName,
+  Future<http.Response> postInstructor({
+    required String firstName,
+    required String lastName,
     String? email,
     String? title,
     String? departmentId,
-  ) async {
+    String? userId,
+  }) async {
     final token = await _storage.read(key: 'token');
 
     if (token == null) {
@@ -277,18 +278,20 @@ class AdminService {
         'email': email ?? '',
         'title': title ?? '',
         'departmentId': ?departmentId,
+        'userId': ?userId,
       }),
     );
   }
 
-  Future<http.Response> patchInstructor(
-    String id,
-    String firstName,
-    String lastName,
+  Future<http.Response> patchInstructor({
+    required String id,
+    required String firstName,
+    required String lastName,
     String? email,
     String? title,
     String? departmentId,
-  ) async {
+    String? userId,
+  }) async {
     final token = await _storage.read(key: 'token');
 
     if (token == null) {
@@ -312,6 +315,7 @@ class AdminService {
         'email': email ?? '',
         'title': title ?? '',
         'departmentId': ?departmentId,
+        'userId': ?userId,
       }),
     );
   }
@@ -401,8 +405,8 @@ class AdminService {
     );
   }
 
-  Future<http.Response> patchCourses(
-    String id, {
+  Future<http.Response> patchCourses({
+    required String id,
     String? subject,
     String? number,
     String? title,

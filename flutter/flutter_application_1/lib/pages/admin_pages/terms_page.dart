@@ -1,12 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter_application_1/pages/admin_page.dart';
 import 'package:flutter_application_1/pages/course_catalog_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_application_1/pages/class_search_page.dart';
 import 'package:flutter_application_1/pages/programs_page.dart';
-import 'package:flutter_application_1/pages/course_display_page.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/admin_service.dart';
@@ -35,10 +33,11 @@ class _TermsPageState extends State<TermsPage> {
 
   final nameController = TextEditingController();
   final yearController = TextEditingController();
-  final seasonController = TextEditingController();
 
+  static const seasons = ['fall', 'spring', 'summer'];
   DateTime? startDate;
   DateTime? endDate;
+  String? selectedSeason;
   DateTime? registrationOpens;
   DateTime? registrationCloses;
 
@@ -49,7 +48,11 @@ class _TermsPageState extends State<TermsPage> {
     if (widget.term != null) {
       nameController.text = widget.term['name']?.toString() ?? '';
       yearController.text = widget.term['year']?.toString() ?? '';
-      seasonController.text = widget.term['season']?.toString() ?? '';
+
+      final savedSeason = widget.term['season']?.toString();
+      if (seasons.contains(savedSeason)) {
+        selectedSeason = savedSeason;
+      }
 
       startDate = _parseDate(widget.term['startDate']);
       endDate = _parseDate(widget.term['endDate']);
@@ -67,7 +70,6 @@ class _TermsPageState extends State<TermsPage> {
   void dispose() {
     nameController.dispose();
     yearController.dispose();
-    seasonController.dispose();
     super.dispose();
   }
 
@@ -259,10 +261,20 @@ class _TermsPageState extends State<TermsPage> {
                   decoration: const InputDecoration(labelText: 'Year'),
                   keyboardType: TextInputType.number,
                 ),
-                TextFormField(
-                  controller: seasonController,
-                  style: const TextStyle(color: Colors.white),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedSeason,
                   decoration: const InputDecoration(labelText: 'Season'),
+                  dropdownColor: theme.colorScheme.primaryContainer,
+                  style: const TextStyle(color: Colors.white),
+                  items: seasons.map((season) {
+                    return DropdownMenuItem<String>(
+                      value: season,
+                      child: Text(season),
+                    );
+                  }).toList(),
+                  onChanged: (season) {
+                    setState(() => selectedSeason = season);
+                  },
                 ),
                 const SizedBox(height: 16),
 
@@ -306,7 +318,7 @@ class _TermsPageState extends State<TermsPage> {
 
                         if (nameController.text.trim().isEmpty ||
                           yearController.text.trim().isEmpty ||
-                          seasonController.text.trim().isEmpty ||
+                          selectedSeason == null ||
                           startDate == null ||
                           endDate == null ||
                           registrationOpens == null ||
@@ -329,19 +341,19 @@ class _TermsPageState extends State<TermsPage> {
                               endDate: formatDate(endDate),
                               regOpens: formatDate(registrationOpens),
                               regCloses: formatDate(registrationCloses),
-                              season: seasonController.text,
+                              season: selectedSeason!.toLowerCase(),
                               year: int.parse(yearController.text),
                             );
                           } else {
                             response = await adminService.postTerm(
-                            name: nameController.text,
-                            startDate: formatDate(startDate),
-                            endDate: formatDate(endDate),
-                            regOpens: formatDate(registrationOpens),
-                            regCloses: formatDate(registrationCloses),
-                            season: seasonController.text,
-                            year: int.parse(yearController.text),
-                          );
+                              name: nameController.text,
+                              startDate: formatDate(startDate),
+                              endDate: formatDate(endDate),
+                              regOpens: formatDate(registrationOpens),
+                              regCloses: formatDate(registrationCloses),
+                              season: selectedSeason!.toLowerCase(),
+                              year: int.parse(yearController.text),
+                            );
                           }
 
                           if (!context.mounted) return;
@@ -354,7 +366,7 @@ class _TermsPageState extends State<TermsPage> {
                             Navigator.pop(context, {
                               'name': nameController.text.trim(),
                               'year': yearController.text.trim(),
-                              'season': seasonController.text.trim(),
+                              'season': selectedSeason!,
                               'startDate': startDate!.toIso8601String(),
                               'endDate': endDate!.toIso8601String(),
                               'registrationOpens': registrationOpens!.toIso8601String(),
@@ -377,7 +389,7 @@ class _TermsPageState extends State<TermsPage> {
                         backgroundColor: theme.colorScheme.primary,
                       ),
                       child: Text(
-                        widget.method != 'patch' ? 'Create term' : 'Save changes',
+                        widget.method != 'patch' ? 'Create Term' : 'Save Changes',
                         style: TextStyle(color: theme.colorScheme.secondary),
                       ),
                     ),

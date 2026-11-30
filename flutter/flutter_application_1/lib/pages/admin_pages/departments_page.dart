@@ -1,12 +1,10 @@
 import 'dart:convert';
 
-import 'package:flutter_application_1/pages/admin_page.dart';
 import 'package:flutter_application_1/pages/course_catalog_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_application_1/pages/class_search_page.dart';
 import 'package:flutter_application_1/pages/programs_page.dart';
-import 'package:flutter_application_1/pages/course_display_page.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/admin_service.dart';

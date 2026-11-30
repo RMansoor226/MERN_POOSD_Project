@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:flutter_application_1/pages/admin_pages/courses_page.dart';
 import 'package:flutter_application_1/pages/admin_pages/departments_page.dart';
+import 'package:flutter_application_1/pages/admin_pages/instructors_page.dart';
 import 'package:flutter_application_1/pages/admin_pages/terms_page.dart';
 import 'package:flutter_application_1/services/admin_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,7 +50,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     if (type == 'departments') {
       setState(() {
         filteredInfo = curInfo.where((i) {
-          debugPrint(i.toString());
+          if (i == null) return false;
           if (i['code'].toLowerCase().contains(q) || i['name'].toLowerCase().contains(q)) {
             return true;
           }
@@ -57,6 +61,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     else if (type == 'terms') {
       setState(() {
         filteredInfo = curInfo.where((i) {
+          if (i == null) return false;
           if (i['name'].toLowerCase().contains(q)) {
             return true;
           }
@@ -67,6 +72,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     else if (type == 'instructors') {
       setState(() {
         filteredInfo = curInfo.where((i) {
+          if (i == null) return false;
           final name = '${i['firstName']} ${i['lastName']}';
           if (name.toLowerCase().contains(q) || i['email'].toLowerCase().contains(q)) {
             return true;
@@ -78,6 +84,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     else if (type == 'courses') {
       setState(() {
         filteredInfo = curInfo.where((i) {
+          if (i == null) return false;
           final code = i['subject'] + i['number'];
           if (code.toLowerCase().contains(q) || i['title'].toLowerCase().contains(q)) {
             return true;
@@ -94,6 +101,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     else if (type == 'programs') {
       setState(() {
         filteredInfo = curInfo.where((i) {
+          if (i == null) return false;
           if (i['name'].toLowerCase().contains(q)) {
             return true;
           }
@@ -104,6 +112,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
     else if (type == 'users') {
       setState(() {
         filteredInfo = curInfo.where((i) {
+          if (i == null) return false;
           final name = '${i['firstName']} ${i['lastName']}';
           if (name.toLowerCase().contains(q) || i['login'].toLowerCase().contains(q) || i['email'].toLowerCase().contains(q)) {
             return true;
@@ -245,30 +254,42 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
                     padding: EdgeInsetsGeometry.all(8),
                     child: ElevatedButton(
                       onPressed: () async {
+                        dynamic result;
                         if (widget.pageType == 'departments') {
-                          final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
                           DepartmentsPage(userId: widget.userId, role: widget.role, method: 'post')));
-
-                          if (!mounted || result == null) return;
-
-                          setState(() {
-                            curInfo.add(result['response']);
-                            filteredInfo.add(result['response']);
-                          });
-                          getFilteredInfo();
                         } 
                         else if (widget.pageType == 'terms') {
-                          final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
                           TermsPage(userId: widget.userId, role: widget.role, method: 'post')));
-
-                          if (!mounted || result == null) return;
+                        }
+                        else if (widget.pageType == 'instructors') {
+                          result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          InstructorsPage(userId: widget.userId, role: widget.role, method: 'post')));
+                        }
+                        else if (widget.pageType == 'courses') {
+                          result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                          CoursesPage(userId: widget.userId, role: widget.role, method: 'post')));
+                        }
+                        // else if (widget.pageType == 'sections') {
+                        //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                        //   InstructorsPage(userId: widget.userId, role: widget.role, method: 'post')));
+                        // }
+                        // else if (widget.pageType == 'programs') {
+                        //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                        //   InstructorsPage(userId: widget.userId, role: widget.role, method: 'post')));
+                        // }
+                        // else if (widget.pageType == 'users') {
+                        //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                        //   InstructorsPage(userId: widget.userId, role: widget.role, method: 'post')));
+                        // }
+                        if (!mounted || result == null) return;
 
                           setState(() {
                             curInfo.add(result['response']);
                             filteredInfo.add(result['response']);
                           });
                           getFilteredInfo();
-                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: theme.colorScheme.primary
@@ -462,7 +483,7 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
                                   textAlign: TextAlign.left,
                                 ),
                                 Text(
-                                  'Department::',
+                                  'Department:',
                                   style: TextStyle(fontSize: 12, color: theme.colorScheme.tertiary),
                                   textAlign: TextAlign.left,
                                 ),
@@ -648,30 +669,56 @@ class _AdminPageDisplayState extends State<AdminPageDisplay> {
                             children: [
                               ElevatedButton(
                                 onPressed: () async {
+                                  dynamic result;
                                   if (widget.pageType == 'departments') {
-                                    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => DepartmentsPage(userId: widget.userId, department: info, role: widget.role, method: 'patch')));
-                                    if (!mounted) return;
-                                    setState(() {
-                                      info['code'] = result['code'];
-                                      info['name'] = result['name'];
-                                    });
-                                    getFilteredInfo();
+                                    result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                    DepartmentsPage(userId: widget.userId, department: info, role: widget.role, method: 'patch')));
                                   }
                                   else if (widget.pageType == 'terms') {
-                                    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => TermsPage(userId: widget.userId, term: info, role: widget.role, method: 'patch')));
-                                    if (!mounted) return;
+                                    result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                    TermsPage(userId: widget.userId, term: info, role: widget.role, method: 'patch')));
+                                  }
+                                  else if (widget.pageType == 'instructors') {
+                                    result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                    InstructorsPage(userId: widget.userId, instructor: info, role: widget.role, method: 'patch')));
+                                  }
+                                  else if (widget.pageType == 'courses') {
+                                    result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                    CoursesPage(userId: widget.userId, course: info, role: widget.role, method: 'patch')));
+                                    if (!mounted || result['response'] == null) return;
                                     setState(() {
-                                      info['name'] = result['name'];
-                                      info['year'] = result['year'];
-                                      info['season'] = result['season'];
-                                      info['startDate'] = result['startDate'];
-                                      info['endDate'] = result['endDate'];
-                                      info['registrationOpens'] = result['registrationOpens'];
-                                      info['registrationCloses'] = result['registrationCloses'];
+                                      for (final key in result['response'].keys) {
+                                        if (key != 'prereqs' && key != 'departmentId') {
+                                          info[key] = result?['response'][key];
+                                        }
+                                        else if (key == 'departmentId') {
+                                          info[key] = result['department'];
+                                        }
+                                      }
                                     });
                                     getFilteredInfo();
                                   }
-                                  
+                                  // else if (widget.pageType == 'sections') {
+                                  //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                  //   InstructorsPage(userId: widget.userId, section: info, role: widget.role, method: 'patch')));
+                                  // }
+                                  // else if (widget.pageType == 'programs') {
+                                  //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                  //   TermsPage(userId: widget.userId, program: info, role: widget.role, method: 'patch')));
+                                  // }
+                                  // else if (widget.pageType == 'users') {
+                                  //   result = await Navigator.push(context, MaterialPageRoute(builder: (context) => 
+                                  //   InstructorsPage(userId: widget.userId, user: info, role: widget.role, method: 'patch')));
+                                  // }
+                                  if (widget.pageType != 'courses') {
+                                    if (!mounted || result == null) return;
+                                    setState(() {
+                                      for (final key in result['response'].keys) {
+                                        info[key] = result[key];
+                                      }
+                                    });
+                                    getFilteredInfo();
+                                  }
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: theme.colorScheme.primary,
