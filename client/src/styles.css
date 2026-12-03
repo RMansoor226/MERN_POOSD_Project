@@ -1160,22 +1160,24 @@ button:disabled {
 /* quiet text button (Remove) */
 .btn-text {
   margin: 0;
-  padding: 0.3rem 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--muted);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #dc2626;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  border: 1px solid #dc2626;
+  border-radius: var(--radius-sm);
   box-shadow: none;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
 .btn-text:hover:not(:disabled) {
   transform: none;
   filter: none;
-  color: var(--danger);
-  background: var(--danger-bg);
-  box-shadow: none;
+  color: #fff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+  box-shadow: 0 6px 18px -8px rgba(185, 28, 28, 0.65);
 }
 
 .btn-danger {
@@ -1765,7 +1767,70 @@ select:disabled {
 
 .class-list .btn-text {
   margin-top: 0.35rem;
-  padding-left: 0;
+}
+
+.class-line {
+  min-width: 0;
+}
+
+.schedule-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.schedule-detail-card {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.schedule-detail-card h4 {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.schedule-detail-card span {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.schedule-detail-card:nth-child(3n + 1) {
+  border-top: 3px solid var(--gold);
+}
+
+.schedule-detail-card:nth-child(3n + 2) {
+  border-top: 3px solid #111;
+}
+
+.schedule-detail-card:nth-child(3n) {
+  border-top: 3px solid #777;
+}
+
+:root[data-theme='dark'] .schedule-detail-card:nth-child(3n + 2) {
+  border-top-color: #e4e4df;
+}
+
+@media (max-width: 720px) {
+  .schedule-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .schedule-detail-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .audit-program + .audit-program {

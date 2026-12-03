@@ -72,22 +72,40 @@ function DropControl({ enrollment, verb, onDropped }) {
 
 function ClassLine({ e }) {
   const s = e.sectionId ?? {};
+  const instructors = s.instructorIds?.length
+    ? s.instructorIds.map(instructorName).join(', ')
+    : 'To be assigned';
+  const meetings = s.meetings?.length
+    ? s.meetings.map((m) => `${formatMeetingTime(m)}, ${formatLocation(m)}`).join(' · ')
+    : 'Meeting times TBA';
+
   return (
-    <div className="class-line">
+    <article className="class-line">
       <div className="class-line-head">
         <Link to={`/catalog/${e.courseId?._id}`} className="course-code">
           {e.courseId?.code}
         </Link>
         <span className="class-title">{e.courseId?.title}</span>
       </div>
-      <div className="hint">
-        Section {s.sectionNumber} · CRN {s.crn} · {plural(e.courseId?.credits ?? 0, 'credit')}
-        {s.instructorIds?.length ? ` · ${s.instructorIds.map(instructorName).join(', ')}` : ''}
+      <div className="schedule-detail-grid">
+        <div className="schedule-detail-card">
+          <h4>Section</h4>
+          <span>{s.sectionNumber || 'TBA'}</span>
+        </div>
+        <div className="schedule-detail-card">
+          <h4>Credits</h4>
+          <span>{plural(e.courseId?.credits ?? 0, 'credit')}</span>
+        </div>
+        <div className="schedule-detail-card">
+          <h4>Professor</h4>
+          <span>{instructors}</span>
+        </div>
+        <div className="schedule-detail-card">
+          <h4>Meetings</h4>
+          <span>{meetings}</span>
+        </div>
       </div>
-      <div className="hint">
-        {s.meetings?.length ? s.meetings.map((m) => `${formatMeetingTime(m)}, ${formatLocation(m)}`).join(' · ') : 'Meeting times TBA'}
-      </div>
-    </div>
+    </article>
   );
 }
 
