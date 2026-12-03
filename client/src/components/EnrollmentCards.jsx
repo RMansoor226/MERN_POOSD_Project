@@ -189,8 +189,15 @@ export function WaitlistsCard({ enrollments, onChanged }) {
                 </Link>
                 <span className="status-badge status-waitlist">#{e.waitlistPosition} in line</span>
               </div>
-              <div className="hint">
-                Section {e.sectionId?.sectionNumber} · {e.termId?.name} · moved in automatically when a seat opens
+              <div className="waitlist-detail-grid">
+                <div className="schedule-detail-card">
+                  <h4>Section</h4>
+                  <span>{e.sectionId?.sectionNumber || 'TBA'}</span>
+                </div>
+                <div className="schedule-detail-card">
+                  <h4>Term</h4>
+                  <span>{e.termId?.name || 'TBA'}</span>
+                </div>
               </div>
               <DropControl
                 enrollment={e}

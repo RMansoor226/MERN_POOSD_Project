@@ -184,15 +184,15 @@ export default function ProgramsCard({ user, onUserUpdated }) {
           </div>
         </form>
       ) : (
-        <>
+        <div className="program-actions">
           <button type="button" onClick={() => setOpen(true)} disabled={Boolean(blockedReason)}>
             Declare a program
           </button>
           {blockedReason && <p className="hint">{blockedReason}</p>}
-          <p className="hint">
-            <Link to="/programs">Browse all programs</Link>
-          </p>
-        </>
+          <Link to="/programs" className="btn-silver">
+            Browse all programs
+          </Link>
+        </div>
       )}
     </section>
   );
