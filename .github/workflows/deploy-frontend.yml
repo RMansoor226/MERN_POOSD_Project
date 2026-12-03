@@ -21,7 +21,7 @@ jobs:
       SSH_USER: ${{ secrets.SSH_USER }}
       # The folder Apache serves the site from (see deploy/apache-cards.conf
       # in the backend repository)
-      SITE_DIR: /var/www/mern
+      SITE_DIR: /var/www/mern/client
 
     steps:
       # --- Continuous integration: runs for every push and pull request ----
