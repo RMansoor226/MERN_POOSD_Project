@@ -21,7 +21,7 @@ Description=Cards API (Node.js + Express)
 [Service]
 # The deploy workflow copies the code here. server.js reads its settings
 # from the .env file in this folder.
-WorkingDirectory=/opt/cards-api
+WorkingDirectory=/opt/mern-api
 
 # nvm installed Node inside the deploy user's home folder (%h), where
 # systemd can't find it on its own. nvm-exec loads nvm, switches to the
