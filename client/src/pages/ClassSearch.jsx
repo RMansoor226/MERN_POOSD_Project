@@ -62,7 +62,20 @@ export default function ClassSearch() {
 
   return (
     <AppLayout>
-      <h1>Class Search</h1>
+      <div className="class-search-heading">
+        <h1>Class Search</h1>
+        {terms.data?.length > 0 && term && (
+          <aside className="class-search-meta" aria-label="Selected term and registration dates">
+            <strong>{term.name}</strong>
+            <span>
+              Term: {formatDate(term.startDate)} – {formatDate(term.endDate)}
+            </span>
+            <span>
+              Registration: {formatDate(term.registrationOpens)} – {formatDate(term.registrationCloses)}
+            </span>
+          </aside>
+        )}
+      </div>
 
       {terms.status === 'error' && <LoadError message={terms.error} onRetry={terms.reload} />}
       {terms.status === 'loading' && <p role="status">Loading terms…</p>}
@@ -122,13 +135,6 @@ export default function ClassSearch() {
               Search
             </button>
           </form>
-
-          {term && (
-            <p className="hint term-dates">
-              {term.name} runs {formatDate(term.startDate)} – {formatDate(term.endDate)}. Registration{' '}
-              {formatDate(term.registrationOpens)} – {formatDate(term.registrationCloses)}.
-            </p>
-          )}
         </>
       )}
 

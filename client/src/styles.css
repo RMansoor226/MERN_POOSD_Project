@@ -1037,6 +1037,58 @@ button:disabled {
   margin: -0.4rem 0 1.25rem;
 }
 
+.class-search-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.class-search-heading h1 {
+  margin-bottom: 0;
+}
+
+.class-search-meta {
+  display: grid;
+  max-width: 29rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid #3cc775;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 14px -5px rgba(60, 199, 117, 0.8), var(--shadow-sm);
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.class-search-meta strong {
+  margin-bottom: 0.15rem;
+  font-family: var(--font-display);
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .class-search-heading {
+    align-items: flex-start;
+  }
+
+  .class-search-meta {
+    max-width: 18rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .class-search-heading {
+    flex-direction: column;
+  }
+
+  .class-search-meta {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 /* Wide tables scroll inside their box instead of widening the page on phones */
 .table-wrap {
   overflow-x: auto;
