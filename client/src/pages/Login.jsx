@@ -75,7 +75,7 @@ export default function Login() {
         </button>
 
         <p className="auth-switch">
-          Don&apos;t have an account github actions test? <Link to="/register">Register</Link>
+          Don&apos;t have an account github? <Link to="/register">Register</Link>
         </p>
       </form>
     </main>

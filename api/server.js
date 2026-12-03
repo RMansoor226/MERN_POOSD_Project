@@ -58,7 +58,7 @@ app.use('/api/enrollments', enrollmentsRouter);
 
 // GET /api/ping - Health check
 app.get('/api/ping', (req, res) => {
-  res.status(200).json({ message: 'Hello World from MERN-Project github actions test' });
+  res.status(200).json({ message: 'Hello World from MERN-Project' });
 });
 
 app.use(notFound);
