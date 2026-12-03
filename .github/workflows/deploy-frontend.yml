@@ -25,13 +25,12 @@ jobs:
 
     steps:
       - name: Debug frontend files and scripts
-        working-directory: client
         run: |
           pwd
           ls -la
           npm run
           cat package.json
-          
+
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -43,14 +42,12 @@ jobs:
           cache-dependency-path: client/package-lock.json
 
       - name: Install dependencies
-        working-directory: client
         run: npm ci
         env:
           # The Cypress test runner isn't needed to build the site
           CYPRESS_INSTALL_BINARY: 0
 
       - name: Type-check and build
-        working-directory: client
         run: npm run build
 
       # --- Continuous deployment: only for pushes, not pull requests -------
