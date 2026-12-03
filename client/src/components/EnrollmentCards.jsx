@@ -270,7 +270,7 @@ export function DegreeProgressCard({ user, enrollments }) {
             </div>
             <ul className="audit-list">
               {result.requirements.map((r) => (
-                <li key={r.name} className={r.complete ? 'is-complete' : ''}>
+                <li key={r.name} className={`audit-subcard${r.complete ? ' is-complete' : ''}`}>
                   <div className="audit-row">
                     <span className="audit-req">{r.name}</span>
                     <span className="audit-count">
