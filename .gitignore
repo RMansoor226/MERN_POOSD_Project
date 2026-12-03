@@ -152,3 +152,4 @@ vite.config.ts.timestamp-*
 # IDE-specific files
 .idea
 .vscode
+flutter/flutter_application_1/build
