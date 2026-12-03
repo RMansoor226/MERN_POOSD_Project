@@ -40,7 +40,7 @@ jobs:
           # The Cypress test runner isn't needed to build the site
           CYPRESS_INSTALL_BINARY: 0
 
-            - name: Verify checkout
+      - name: Verify checkout
         run: |
           echo "Repository: $GITHUB_REPOSITORY"
           echo "Ref: $GITHUB_REF"
