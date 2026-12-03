@@ -97,17 +97,18 @@ describe('Class search', () => {
     expect(full).toHaveTextContent('HEC 101');
     expect(full).toHaveTextContent('John Aedo');
     expect(full).toHaveTextContent('In person');
-    expect(full).toHaveTextContent('0 of 2 open');
+    expect(within(full).getAllByRole('cell')[6]).toHaveTextContent('0');
+    expect(within(full).getAllByRole('cell')[6]).toHaveTextContent('Waitlist 1/5');
     expect(full).toHaveTextContent('Waitlist 1/5');
 
     const open = screen.getByRole('row', { name: /10005/ });
     expect(open).toHaveTextContent('TBA');
     expect(open).toHaveTextContent('Staff');
     expect(open).toHaveTextContent('Online');
-    expect(open).toHaveTextContent('40 of 40 open');
+    expect(within(open).getByRole('cell', { name: '40' })).toBeInTheDocument();
     expect(within(open).getByText('Open')).toHaveClass('status-open');
 
-    expect(screen.getByText(/Spring 2027 runs/)).toHaveTextContent('Registration');
+    expect(screen.getByRole('complementary', { name: 'Selected term and registration dates' })).toHaveTextContent('Spring 2027');
   });
 
   it('switches terms', async () => {

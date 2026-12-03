@@ -30,6 +30,8 @@ export default function StudentHome() {
       )}
 
       <div className="grid">
+        {status === 'ready' && <DegreeProgressCard user={user} enrollments={enrollments} />}
+        <MyScheduleCard enrollments={enrollments} onChanged={enrollments.reload} />
         {status === 'ready' && (
           <>
             <ProfileCard user={user} onUserUpdated={setUser} />
@@ -37,10 +39,8 @@ export default function StudentHome() {
           </>
         )}
 
-        <RegistrationDatesCard />
         <WaitlistsCard enrollments={enrollments} onChanged={enrollments.reload} />
-        <MyScheduleCard enrollments={enrollments} onChanged={enrollments.reload} />
-        {status === 'ready' && <DegreeProgressCard user={user} enrollments={enrollments} />}
+        <RegistrationDatesCard />
       </div>
     </>
   );

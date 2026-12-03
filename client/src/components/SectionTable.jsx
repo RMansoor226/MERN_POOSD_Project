@@ -73,8 +73,8 @@ export default function SectionTable({ sections, showCourse = false, caption, ac
                 </td>
                 <td>{MODALITY_LABELS[s.modality] ?? s.modality ?? '—'}</td>
                 <td>
-                  {seats.open} of {seats.capacity} open
-                  {seats.waitCap > 0 && (
+                  {seats.open}
+                  {seats.open === 0 && seats.waitCap > 0 && (
                     <div className="hint">
                       Waitlist {seats.waitCount}/{seats.waitCap}
                     </div>
