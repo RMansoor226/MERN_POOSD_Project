@@ -24,21 +24,6 @@ jobs:
       SITE_DIR: /var/www/mern/client/dist
 
     steps:
-      - name: Verify checkout
-        run: |
-          echo "Repository: $GITHUB_REPOSITORY"
-          echo "Ref: $GITHUB_REF"
-          echo "Commit: $(git rev-parse HEAD)"
-          git remote -v
-          git ls-tree -r --name-only HEAD | head -50
-          
-      - name: Debug frontend files and scripts
-        run: |
-          pwd
-          ls -la
-          npm run
-          cat package.json
-
       - name: Checkout code
         uses: actions/checkout@v4
 
@@ -54,6 +39,21 @@ jobs:
         env:
           # The Cypress test runner isn't needed to build the site
           CYPRESS_INSTALL_BINARY: 0
+
+            - name: Verify checkout
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Ref: $GITHUB_REF"
+          echo "Commit: $(git rev-parse HEAD)"
+          git remote -v
+          git ls-tree -r --name-only HEAD | head -50
+          
+      - name: Debug frontend files and scripts
+        run: |
+          pwd
+          ls -la
+          npm run
+          cat package.json
 
       - name: Type-check and build
         run: npm run build
