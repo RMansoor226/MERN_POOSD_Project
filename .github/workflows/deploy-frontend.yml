@@ -24,15 +24,14 @@ jobs:
       SITE_DIR: /var/www/mern/client/dist
 
     steps:
-       - name: Debug frontend files and scripts
-          working-directory: client
-          run: |
+      - name: Debug frontend files and scripts
+        working-directory: client
+        run: |
           pwd
           ls -la
           npm run
           cat package.json
-      # --- Continuous integration: runs for every push and pull request ----
-      # A change that doesn't lint or build stops here and never ships.
+          
       - name: Checkout code
         uses: actions/checkout@v4
 
