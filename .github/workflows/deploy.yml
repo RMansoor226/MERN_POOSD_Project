@@ -62,7 +62,8 @@ jobs:
         run: >
           rsync -az --delete --no-owner --no-group
           --exclude '.git/' --exclude '.github/' --exclude 'node_modules/'
-          --exclude '.env' --exclude 'tests/' --exclude 'api-tests/' --exclude 'tutorials/'
+          --exclude '.env' --exclude 'tests/' --exclude 'api-tests/' --exclude 'client/' --exclude 'flutter/' 'node_modules/' --exclude '.dockerignore/'
+          --exclude '.gitignore' --exclude '.dockerignore' --exclude 'docker-compose.yml' --exclude 'Dockerfile' --exclude 'README.md'
           -e "ssh -i ~/.ssh/deploy_key"
           ./ "$SSH_USER@$SSH_HOST:$APP_DIR/"
 
